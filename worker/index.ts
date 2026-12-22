@@ -127,6 +127,7 @@ async function createResult(request: Request, env: Env, context: Context): Promi
         effort: env.MODEL_EFFORT,
         onPatch: (patch) => send({ patch }),
         onListed: () => send({ listed: true }),
+        onValuesReady: () => send({ valuesReady: true }),
       });
       if (nothingToList(extraction)) {
         if (stored && !stored.nothing) {
@@ -215,6 +216,7 @@ async function freeRead(request: Request, env: Env, context: Context): Promise<R
         quiet: true,
         onPatch: (patch) => send({ patch }),
         onListed: () => send({ listed: true }),
+        onValuesReady: () => send({ valuesReady: true }),
       });
       if (nothingToList(extraction)) failure = { error: nothingFound, nothing: true };
     } catch (error) {

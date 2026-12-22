@@ -29,7 +29,10 @@ const resized = (edge: number) => sharp(picture).resize(edge, edge, { fit: "insi
 const { data, info } = await resized(1568);
 const { width = 0, height = 0 } = await sharp(picture).metadata();
 const longest = Math.max(width, height);
+let valuesReadySeconds = 0;
+const started = performance.now();
 const result = await extract({
+  onValuesReady: () => { valuesReadySeconds = (performance.now() - started) / 1000; },
   image: data,
   detail: longest > 1568 * 1.1 ? (await resized(Math.min(2000, longest))).data : undefined,
   mime: "image/jpeg",
@@ -47,7 +50,7 @@ const result = await extract({
 const truthFile = new URL("truth.json", dir);
 const score = existsSync(truthFile) ? scoreExtraction(Extraction.parse(JSON.parse(await readFile(truthFile, "utf8"))), result.extraction) : null;
 const run = (values.model + (values.effort ? "@" + values.effort : "")).replaceAll("/", "_");
-const summary = { model: run, fixture: values.fixture, ranAt: new Date().toISOString(), seconds: result.seconds, firstItemSeconds: result.firstItemSeconds, headerSeconds: result.headerSeconds, usage: result.usage, items: result.extraction.items.length, score };
+const summary = { model: run, fixture: values.fixture, ranAt: new Date().toISOString(), seconds: result.seconds, firstItemSeconds: result.firstItemSeconds, listedSeconds: result.listedSeconds, valuesReadySeconds, headerSeconds: result.headerSeconds, usage: result.usage, items: result.extraction.items.length, score };
 
 const extractions = new URL("extractions/", dir);
 await mkdir(extractions, { recursive: true });

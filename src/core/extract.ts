@@ -54,7 +54,7 @@ const scalesPrompt = ({ width, height }: Size) =>
 const arrowsPrompt =
   "Some infographics draw arrows from one item to another. For each arrow in this image that joins two items, output one line and nothing else: label at the arrow's tail | label at its head | type. Copy labels exactly. type is replacement when the image says to do one instead of the other, and otherwise other. Arrows that belong to an axis, an icon or a leader line from a label to its own point do not count. If there are none, output only: none";
 
-const positionsPrompt = ({ width, height }: Size, items: Item[]) => {
+export const positionsPrompt = ({ width, height }: Size, items: Item[]) => {
   const close = crowded(items, 0.0205);
   return [
     `Below is a list of the items on this chart with the pixel position recorded for each item's marker (its icon, flag, dot, picture or the tip of its bar, not its text). The image is ${width} pixels wide and ${height} pixels high. Most are right. A few may be wrong: the position may be on the item's text, on empty space, or on another item's marker, usually where the chart is crowded and a label sits away from its marker. Check every item against the image. Output one line for each wrong one and nothing else: label | x | y, with the correct centre of its own marker. If all are right, output only: none`,
@@ -102,6 +102,7 @@ export type ExtractOptions = Model & {
   split?: boolean;
   onPatch?: (patch: Patch) => void;
   onListed?: () => void;
+  onValuesReady?: () => void;
 };
 
 export type ExtractResult = {
@@ -130,7 +131,7 @@ function parseAs<T>(schema: z.ZodType<T>, content: string): T {
   return parsed.data;
 }
 
-export async function extract({ image, detail, mime, size, quiet, split, onPatch, onListed, ...options }: ExtractOptions): Promise<ExtractResult> {
+export async function extract({ image, detail, mime, size, quiet, split, onPatch, onListed, onValuesReady, ...options }: ExtractOptions): Promise<ExtractResult> {
   const started = performance.now();
   const elapsed = () => (performance.now() - started) / 1000;
   const shared = { ...options, imageUrl: "data:" + mime + ";base64," + base64(image) };
@@ -394,6 +395,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       return null;
     });
   const positionsUsage = await optional(checkPositions());
+  onValuesReady?.();
   const summaryUsage = await optional(writeSummary());
   return { extraction, seconds: elapsed(), firstItemSeconds, listedSeconds, headerSeconds: header.seconds, usage: [...bodyUsage, ...header.usage, ...(positionsUsage ?? [null]), ...(summaryUsage ?? [null])] };
 }

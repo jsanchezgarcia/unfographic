@@ -1,7 +1,7 @@
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName } from "../src/core/brand";
-import { prepareImage, type PreparedImage, ReadError, readImage, shareLink } from "../src/core/client";
+import { prepareImage, type PreparedImage, type ReadProgress, ReadError, readImage, shareLink } from "../src/core/client";
 import { extract, ExtractError, nothingFound, nothingToList } from "../src/core/extract";
 import { linkDays } from "../src/core/links";
 import { freeReads, installHeader } from "../src/core/free";
@@ -63,10 +63,11 @@ function explain(error: ExtractError, onPlan: boolean | undefined): ReadError {
   return new ReadError(status === 429 ? "OpenRouter is busy. Try again in a moment." : "The image couldn't be read. Try again.", null, reason(error));
 }
 
-async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }: PreparedImage, onChange: (extraction: Extraction, listed: boolean) => void): Promise<void> {
+async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }: PreparedImage, onChange: ReadProgress): Promise<void> {
   const bytes = async (part: Blob) => new Uint8Array(await part.arrayBuffer());
   let extraction = empty;
   let listed = false;
+  let valuesReady = false;
   try {
     await extract({
       image: await bytes(blob),
@@ -74,8 +75,9 @@ async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }
       mime: blob.type,
       size: { width, height },
       ...model,
-      onPatch: (patch) => onChange((extraction = applyPatch(extraction, patch)), listed),
-      onListed: () => onChange(extraction, (listed = true)),
+      onPatch: (patch) => onChange((extraction = applyPatch(extraction, patch)), listed, valuesReady),
+      onListed: () => onChange(extraction, (listed = true), false),
+      onValuesReady: () => onChange(extraction, true, (valuesReady = true)),
     });
   } catch (error) {
     if (!(error instanceof ExtractError)) throw error;
@@ -86,11 +88,11 @@ async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }
   if (nothingToList(extraction)) throw new ReadError(nothingFound, 422);
 }
 
-async function read(ahead: boolean, onChange: (extraction: Extraction, listed: boolean) => void): Promise<string | null> {
+async function read(ahead: boolean, onChange: ReadProgress): Promise<string | null> {
   return navigator.locks.request("read:" + imageUrl, () => readOnce(ahead, onChange));
 }
 
-async function readOnce(ahead: boolean, onChange: (extraction: Extraction, listed: boolean) => void): Promise<string | null> {
+async function readOnce(ahead: boolean, onChange: ReadProgress): Promise<string | null> {
   let chosen = await settings();
   if (!chosen.ahead) {
     await clicked;
@@ -103,7 +105,7 @@ async function readOnce(ahead: boolean, onChange: (extraction: Extraction, liste
   if (kept && nothingToList(kept.extraction)) {
     if (ahead) throw new ReadError(nothingFound, 422);
   } else if (kept) {
-    onChange(kept.extraction, true);
+    onChange(kept.extraction, true, true);
     return null;
   }
   const headers: Record<string, string> = { ...(await keyHeader()), ...(ahead ? { "x-skim-hover": "1" } : {}) };
@@ -130,6 +132,7 @@ async function readOnce(ahead: boolean, onChange: (extraction: Extraction, liste
 function App() {
   const [extraction, setExtraction] = useState(empty);
   const [reading, setReading] = useState(true);
+  const [valuesReady, setValuesReady] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [id, setId] = useState<string | null>(null);
   const [error, setError] = useState<ReadError | null>(null);
@@ -145,17 +148,19 @@ function App() {
     failed.current = false;
     setExtraction(empty);
     setReading(true);
+    setValuesReady(false);
     setFinishing(false);
     setId(null);
     setError(null);
     const ahead = !opened.current;
     const showLeft = () => void freeReadsLeft().then((value) => { if (current) setLeft(value); });
     showLeft();
-    read(ahead, (value, listed) => {
+    read(ahead, (value, listed, ready) => {
       if (!current) return;
       setExtraction(value);
       setReading(!listed);
       setFinishing(listed);
+      setValuesReady(ready);
     }).then(
       (done) => {
         if (!current) return;
@@ -198,10 +203,10 @@ function App() {
   const tools = (
     <>
       {left !== null && error?.status !== 401 && error?.status !== 403 && <span className="left">{left || "No"} free {left === 1 ? "read" : "reads"} left</span>}
-      {!reading && !finishing && !error && (
+      {!reading && (!finishing || valuesReady) && !error && (
         <ShareButtons
           extraction={extraction}
-          getLink={id ? async () => shareLink(id, { extraction, imageUrl, post, service, headers: await keyHeader() }) : extraction.items.length > 0 ? () => linkTo(imageUrl, post, extraction) : undefined}
+          getLink={finishing ? undefined : id ? async () => shareLink(id, { extraction, imageUrl, post, service, headers: await keyHeader() }) : extraction.items.length > 0 ? () => linkTo(imageUrl, post, extraction) : undefined}
           terms={id || agreed ? null : {
             text: (
               <>

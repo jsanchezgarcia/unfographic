@@ -72,14 +72,14 @@ function Home({ read, error }: { read: (file: File) => void; error: string | nul
   );
 }
 
-type Page = { id: string | null; extraction: Extraction; imageUrl: string; reading: boolean; finishing?: boolean };
+type Page = { id: string | null; extraction: Extraction; imageUrl: string; reading: boolean; finishing?: boolean; valuesReady?: boolean };
 
 function ResultPage({ page, home }: { page: Page; home: () => void }) {
   return (
     <div className="full">
       <Reader extraction={page.extraction} imageUrl={page.imageUrl} reading={page.reading} finishing={page.finishing} home="/" onHome={home}>
         {page.id && visitor && <a className="report" href="/privacy#shared-links">Report</a>}
-        {page.id && <ShareButtons extraction={page.extraction} getLink={() => shareLink(page.id!, { extraction: page.extraction, imageUrl: page.imageUrl })} />}
+        {(page.id || page.valuesReady) && <ShareButtons extraction={page.extraction} getLink={page.id ? () => shareLink(page.id!, { extraction: page.extraction, imageUrl: page.imageUrl }) : undefined} />}
       </Reader>
     </div>
   );
@@ -126,7 +126,7 @@ function App() {
     setPage({ id: null, extraction: empty, imageUrl, reading: true });
     try {
       const result = await readImage(await prepareImage(file), {
-        onChange: (extraction, listed) => turn === current.current && setPage({ id: null, extraction, imageUrl, reading: !listed, finishing: listed }),
+        onChange: (extraction, listed, valuesReady) => turn === current.current && setPage({ id: null, extraction, imageUrl, reading: !listed, finishing: listed, valuesReady }),
       });
       if (turn !== current.current) return;
       setPage({ ...result, imageUrl, reading: false });
