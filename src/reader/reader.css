@@ -49,10 +49,19 @@
 .reader [data-busy="true"]::before { content: ""; width: 12px; height: 12px; border: 2px solid var(--edge); border-top-color: var(--ink); border-radius: 50%; animation: turn 700ms linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-.reader .controls { display: flex; gap: 8px; padding: 8px 18px 12px; }
+.reader .list-tools { padding: 8px 18px 12px; overflow-y: auto; max-height: 38%; scrollbar-width: thin; }
+.reader .controls { display: flex; gap: 8px; }
 .reader .controls input { flex: 1 4 130px; min-width: 0; }
-.reader .controls select { flex: 0 0.3 132px; min-width: 0; cursor: pointer; }
-.reader .controls .sort { flex: 0 1 176px; }
+.reader .controls .sort { flex: 0 1 176px; min-width: 0; cursor: pointer; }
+.reader .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.reader .filters button { max-width: 100%; overflow-wrap: anywhere; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+.reader .filters button:hover { background: var(--hover); border-color: var(--muted); }
+.reader .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+@media (max-height: 740px) {
+  .reader .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin-top: 6px; }
+  .reader .filters button { flex: none; }
+  .reader .list-tools { padding-block: 4px 8px; max-height: 50%; }
+}
 .reader .scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 32px; outline: 0; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 
 .reader .rows { display: grid; column-gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -74,10 +83,12 @@
 .reader mark { border-radius: 2px; background: var(--mark); color: var(--on-mark); }
 .reader .value { font-size: 15px; text-align: right; white-space: nowrap; }
 .reader .heads { position: sticky; top: 0; z-index: 2; align-items: end; padding: 4px 0 6px; border-bottom: 1px solid var(--rule); background: var(--paper); color: var(--muted); font-size: 13px; line-height: 1.25; text-align: right; }
-.reader .section { position: sticky; top: 0; z-index: 1; padding: 14px 0 5px; background: var(--paper); }
+.reader .section { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; background: color-mix(in srgb, var(--mark) 17%, var(--paper)); border-left: 4px solid var(--mark); }
+.reader .row + .section { margin-top: 18px; }
 .reader .heads ~ .section { position: static; }
 .reader h3 { display: inline; margin: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
-.reader .section span { margin-left: 4px; color: var(--muted); font-size: 13px; }
+.reader .section h3 { font-size: 17px; line-height: 1.25; }
+.reader .section span { flex: none; font-size: 13px; font-weight: 500; }
 .reader .row dl { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 0; }
 .reader dt { color: var(--muted); font-size: 13px; }
 .reader dd { margin: 0; }
@@ -143,9 +154,7 @@
   .reader .original[data-tall="true"] > .button { position: absolute; float: none; right: 14px; bottom: 14px; }
 }
 @container reader (max-width: 560px) or ((min-width: 760.1px) and (max-width: 940px)) {
-  .reader .controls { flex-wrap: wrap; }
-  .reader .controls input { flex-basis: 100%; }
-  .reader .controls select, .reader .controls .sort { flex: 1 1 120px; }
+  .reader .controls .sort { flex-basis: min(156px, 56%); }
 }
 @container reader (max-width: 560px) {
   .top:has(.share) { flex-wrap: wrap; }
