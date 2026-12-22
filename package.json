@@ -15,12 +15,14 @@
     "build:extension": "tsc --noEmit && vite build -c vite.extension.config.ts"
   },
   "dependencies": {
+    "crc-32": "^1.2.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
