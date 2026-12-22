@@ -18,15 +18,16 @@ async function show() {
   const own = Boolean(openrouter || chatgpt || key);
   find("scrolling").hidden = !own;
   find("free").hidden = own;
+  find("intro").hidden = own;
   if (!own) {
     const left = ((await chrome.storage.local.get("freeLeft")).freeLeft as number | undefined) ?? freeReads;
-    find("free").textContent = `${left ? `You have ${left} free ${left === 1 ? "read" : "reads"} left.` : "You have no free reads left."} An image is sent only when you click its button, through Unfographic's server, which doesn't keep it.`;
+    find("free").textContent = `${left ? `You have ${left} free ${left === 1 ? "read" : "reads"} left.` : "You have no free reads left."} Images are sent only when you click. They go through Unfographic's server, which doesn't keep them.`;
   }
   find("plan-connect").hidden = chatgpt;
   find("plan-connected").hidden = !chatgpt;
   if (chatgpt) {
     const { email } = (await account()) ?? {};
-    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "OpenRouter is used first because it is faster."].filter(Boolean).join(" ");
+    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "OpenRouter is used first because it's faster."].filter(Boolean).join(" ");
   }
   if (!openrouter) return;
   find("spent").textContent = "";
@@ -34,13 +35,13 @@ async function show() {
   const used = await allowance(openrouter);
   if (used === "refused") {
     await chrome.storage.local.remove("openrouter");
-    say("OpenRouter no longer accepts that connection. Connect again to keep reading.");
+    say("OpenRouter no longer accepts this connection. Connect it again.");
     return show();
   }
   find("spent").textContent = !used
-    ? "OpenRouter could not be reached, so your spending isn't shown."
+    ? "Your spending isn't shown because OpenRouter couldn't be reached."
     : used.limit === null
-      ? `${dollars(used.usage)} spent so far. You have not set a cap.`
+      ? `${dollars(used.usage)} spent so far. You haven't set a cap.`
       : `${dollars(used.usage)} spent so far, with ${dollars(used.limit_remaining ?? 0)} left of your ${dollars(used.limit)} cap.`;
 }
 
@@ -56,7 +57,7 @@ async function showLinks() {
       remove.setAttribute("aria-label", "Remove the link to " + link.title);
       remove.addEventListener("click", async () => {
         remove.disabled = true;
-        say((await unshare(link)) ? "Link removed. It can take a minute to stop working everywhere." : "The link could not be removed. Try again.");
+        say((await unshare(link)) ? "Link removed. It can take a minute to stop working everywhere." : "The link couldn't be removed. Try again.");
         await showLinks();
       });
       row.append(open, until, remove);
@@ -76,7 +77,7 @@ find("connect-button").addEventListener("click", async () => {
     },
     (error: unknown) => {
       console.error(error);
-      say("OpenRouter was not connected. Try again.");
+      say("OpenRouter wasn't connected. Try again.");
     },
   );
   button.disabled = false;
@@ -85,7 +86,7 @@ find("connect-button").addEventListener("click", async () => {
 find("plan-button").addEventListener("click", async () => {
   const button = find<HTMLButtonElement>("plan-button");
   button.disabled = true;
-  say("Chrome will ask to let Unfographic use 127.0.0.1 and auth.openai.com, which it needs only while you sign in. Then finish signing in to ChatGPT in the tab that opens.");
+  say("Allow the two addresses Chrome asks about. Unfographic needs them only while you sign in. Then sign in to ChatGPT in the tab that opens.");
   await connectChatgpt().then(
     async () => {
       if (!(await settings()).openrouter) await chrome.storage.local.set({ ahead: false });
@@ -93,7 +94,7 @@ find("plan-button").addEventListener("click", async () => {
     },
     (error: unknown) => {
       console.error(error);
-      say(error instanceof SignInError ? error.message : "ChatGPT was not connected. Try again.");
+      say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
     },
   );
   button.disabled = false;

@@ -30,12 +30,12 @@ function Landing() {
     <main className="landing">
       <p className="brand"><Mark /> {appName}</p>
       <h1>Turn a crowded infographic into a list</h1>
-      <p className="lede">{appName} is a Chrome extension for X. Point at a chart in your feed, click the button, and search, sort and filter what's on it.</p>
+      <p className="lede">{appName} is a Chrome extension for X. Point at a chart, click the button, then search and sort what's on it.</p>
       <p className="actions">
-        {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>It isn't in the Chrome Web Store yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> to hear when it is.</span>}
+        {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>Not in the Chrome Web Store yet. Follow <a href={"https://x.com/" + maker}>@{maker}</a> to hear when it is.</span>}
       </p>
       <div className="stage">{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
-      <footer>Made by <a href={"https://x.com/" + maker}>@{maker}</a>. <a href="https://github.com/jsanchezgarcia/unfographic">Source code</a>. <a href="/privacy">Privacy policy</a>.</footer>
+      <footer><span>Made by <a href={"https://x.com/" + maker}>@{maker}</a></span> <a href="https://github.com/jsanchezgarcia/unfographic">Source code</a> <a href="/privacy">Privacy policy</a></footer>
     </main>
   );
 }
@@ -143,7 +143,7 @@ function App() {
     return (
       <main className="home">
         <h1>Nothing here</h1>
-        <p className="lede">{visitor ? "This link doesn't match a shared chart. It may have expired or been removed." : "This link doesn't match an image " + appName + " has read."}</p>
+        <p className="lede">{visitor ? "This link may have expired or been removed." : "This link doesn't match an image " + appName + " has read."}</p>
         <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{visitor ? "What is " + appName + "?" : "Read an image"}</a>
       </main>
     );

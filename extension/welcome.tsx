@@ -22,14 +22,12 @@ function Welcome() {
       <div>
         <section>
           <h1>Point at a chart on X, then click the yellow button</h1>
-          <p className="lede">Try it on this one first. It doesn't use a free read.</p>
-          <p className="actions"><a className="button main" href="https://x.com" target="_blank" rel="noreferrer">Open X</a></p>
+          <p className="lede">Try it on this chart first. It doesn't use a free read.</p>
+          <p className="actions"><a className="button main" href="https://x.com" target="_blank" rel="noreferrer">Open X</a> <span className="aside">Already open? Refresh it to see the button.</span></p>
           <h2>You have {freeReads} free reads</h2>
-          <p>They come from a shared budget, so they can run out sooner. To read more, <a href="options.html" target="_blank">connect an account</a>: OpenRouter, usually under a cent a chart, or your paid ChatGPT plan.</p>
+          <p>They come from a shared budget, so they can run out sooner. To read more, <a href="options.html" target="_blank">connect OpenRouter or ChatGPT</a>.</p>
           <h2>Where your images go</h2>
-          <p>Until you connect an account, an image is sent only when you click its button. It goes through {appName}'s server to an AI service, and the server doesn't keep it. <a href={service + "/privacy"} target="_blank" rel="noreferrer">Privacy policy</a></p>
-          <h2>Was X already open?</h2>
-          <p>Refresh that tab to see the button.</p>
+          <p>Until you connect an account, an image is sent only when you click its button. {appName}'s server passes it to an AI service and doesn't keep it. <a href={service + "/privacy"} target="_blank" rel="noreferrer">Privacy policy</a></p>
         </section>
         <figure className="try">
           <img src={example} alt={"Example chart: " + extraction.title} />

@@ -181,7 +181,7 @@ describe("free reads", () => {
     const env = fakeEnv();
     const { keys } = stubModel({ refuse: new Response(message, { status }) });
     const answer = await read(env);
-    expect(answer).toEqual({ error: "usedUp" in extra ? freeReadsUsedUp : "The image could not be read. Try again.", ...extra });
+    expect(answer).toEqual({ error: "usedUp" in extra ? freeReadsUsedUp : "The image couldn't be read. Try again.", ...extra });
     expect([...keys]).toEqual(["Bearer free-key"]);
     expect(spentOf(env)).toBeCloseTo(0, 8);
     expect(logged.mock.calls.flat().join()).not.toContain(message);

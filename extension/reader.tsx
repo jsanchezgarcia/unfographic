@@ -60,7 +60,7 @@ function explain(error: ExtractError, onPlan: boolean | undefined): ReadError {
   if (onPlan && status === 429) return new ReadError("You've reached your ChatGPT plan's limit for now.", 402, reason(error));
   if (onPlan && status === 403) return new ReadError("This ChatGPT account can't be used here. Connect OpenRouter instead.", null, reason(error));
   if (status === 402 || (status === 403 && /limit/i.test(message))) return new ReadError("Your OpenRouter credit or spending cap has run out.", 402, reason(error));
-  return new ReadError(status === 429 ? "OpenRouter is busy. Try again in a moment." : "The image could not be read. Try again.", null, reason(error));
+  return new ReadError(status === 429 ? "OpenRouter is busy. Try again in a moment." : "The image couldn't be read. Try again.", null, reason(error));
 }
 
 async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }: PreparedImage, onChange: (extraction: Extraction, listed: boolean) => void): Promise<void> {
@@ -107,7 +107,7 @@ async function readOnce(ahead: boolean, onChange: (extraction: Extraction, liste
     return null;
   }
   const headers: Record<string, string> = { ...(await keyHeader()), ...(ahead ? { "x-skim-hover": "1" } : {}) };
-  const picture = await fetch(imageUrl).then((response) => (response.ok ? response.blob() : Promise.reject(new ReadError("The image could not be loaded from X."))));
+  const picture = await fetch(imageUrl).then((response) => (response.ok ? response.blob() : Promise.reject(new ReadError("The image couldn't be loaded from X."))));
   const prepared = await prepareImage(picture);
   const model = await ownModel(chosen, accessToken);
   if (model) {
@@ -205,8 +205,8 @@ function App() {
           terms={id || agreed ? null : {
             text: (
               <>
-                <p>Anyone with the link can see this list, the chart and the post it came from. The list is saved on {appName}'s server, and the chart loads from X.</p>
-                <p>Links stop working after {linkDays} days. You can remove one sooner in the settings.</p>
+                <p>Anyone with the link can see this list, the chart and the post it came from.</p>
+                <p>{appName}'s server keeps the list for {linkDays} days. You can remove the link sooner in the settings.</p>
               </>
             ),
             agreed: () => { setAgreed(true); void chrome.storage.local.set({ sharing: true }); },
@@ -229,12 +229,12 @@ function App() {
       </main>
     </>
   );
-  if (error?.status === 403) return problem("Free reads are used up", "Connect your own account to keep going.", settingsButton("Connect an account"));
+  if (error?.status === 403) return problem("Free reads are used up", "Connect your own account to read more charts.", settingsButton("Connect an account"));
   if (error?.status === 401)
     return error.message === keyRefused
       ? problem(keyRefused, "Check it in Unfographic's settings, then try again.", <>{settingsButton("Open settings")}{again}</>)
-      : problem("Connect an account to read this", "Use OpenRouter, where a chart usually costs under a cent, or your ChatGPT plan.", settingsButton("Connect an account"));
-  if (error?.status === 422) return problem("No list in this image", "Unfographic works on charts, rankings, tables and other images with labelled items.", again);
+      : problem("Connect an account to read this", "OpenRouter usually costs under a cent a chart. You can also use your paid ChatGPT plan.", settingsButton("Connect an account"));
+  if (error?.status === 422) return problem("No list in this image", "Unfographic works on charts, rankings, tables and other images with labeled items.", again);
   if (error)
     return problem(
       "That didn't work",

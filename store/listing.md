@@ -12,11 +12,11 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 
 **Description:**
 
-> Some charts on X pack 80 labels into one image. Unfographic turns them into a list you can read.
+> Some charts on X pack 80 labels into one image. Unfographic turns them into lists you can search and sort.
 >
 > Point at a chart and click the Unfographic button. You get:
 >
-> - every item it can read, in a list you can search, sort and filter
+> - the items it can read, as a list you can search, sort and filter
 > - a short summary of what the chart shows
 > - the original image next to the list
 > - a table you can copy into a spreadsheet
@@ -27,13 +27,13 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 > WHAT IT COSTS
 > You can try up to five charts free, while the shared free budget lasts. After that, connect one of your own accounts:
 > - OpenRouter: usually under a cent a chart. You choose a spending cap when you connect.
-> - ChatGPT: reads count towards your paid plan's limits, and are slower.
+> - ChatGPT: slower, and counts toward your paid plan's limits.
 >
 > WHERE YOUR IMAGES GO
-> Charts are read by an AI service, so images leave your computer. Before you connect an account, an image is sent only when you click its button. After you connect OpenRouter, large images on X are sent to it as you scroll, so charts are ready when you open them. You can turn that off in the settings. With ChatGPT it starts off.
+> An AI service reads the charts, so images leave your computer. Before you connect an account, an image is sent only when you click its button. After you connect OpenRouter, large images on X are sent to it as you scroll, so charts are ready when you open them. You can turn that off in the settings. With ChatGPT, it starts off.
 >
 > WHAT IT GETS WRONG
-> It can miss items on very crowded images or put one in the wrong place. Values marked ~ are estimated from the chart's axes. Check the original before you rely on a number.
+> It can miss items on very crowded images or put one in the wrong place. Values marked ~ are estimates from the chart's axes. Check the original before you rely on a number.
 >
 > The code is open source: https://github.com/jsanchezgarcia/unfographic
 >

@@ -102,7 +102,7 @@ async function signIn(): Promise<void> {
   });
   const returned = await signInTab(auth + "/api/accounts/authorize?" + query, redirect);
   if (returned.get("state") !== state) throw new Error("ChatGPT sent back an answer to a different sign-in.");
-  if (returned.has("error")) throw new SignInError(returned.get("error") === "access_denied" ? notAllowed : "ChatGPT could not finish the sign-in. Try again.");
+  if (returned.has("error")) throw new SignInError(returned.get("error") === "access_denied" ? notAllowed : "ChatGPT couldn't finish the sign-in. Try again.");
   const code = returned.get("code");
   const clientId = returned.get("client_id") ?? known?.clientId;
   if (!code || !clientId || clientId === "dynamic_agent_client" || (known && known.clientId !== clientId)) throw new Error("ChatGPT sent back no usable code.");

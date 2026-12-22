@@ -17,7 +17,7 @@ export function ShareButtons({ extraction, getLink, terms }: { extraction: Extra
     setError("");
     return work().then(
       () => setCopied(what),
-      (problem: unknown) => setError(problem instanceof ReadError ? problem.message : "That could not be copied. Try again."),
+      (problem: unknown) => setError(problem instanceof ReadError ? problem.message : "That couldn't be copied. Try again."),
     );
   };
   const copyLink = async () => {

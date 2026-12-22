@@ -10,6 +10,7 @@
 .share [role="alert"] { color: var(--danger); font-size: 13px; }
 .top .report { margin-right: 4px; color: var(--muted); font-size: 13px; }
 @media (max-width: 560px) {
+  .top h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
   .top:has(.report) { flex-wrap: wrap; }
   .top .tools:has(.report) { width: 100%; }
   .top .report { margin-right: auto; }
@@ -36,8 +37,9 @@
 @keyframes turn { to { transform: rotate(1turn); } }
 
 .reader .controls { display: flex; gap: 8px; padding: 8px 18px 12px; }
-.reader .controls input { flex: 1 1 130px; min-width: 0; }
-.reader .controls select { flex: 0 1 158px; min-width: 0; padding-right: 4px; text-overflow: ellipsis; cursor: pointer; }
+.reader .controls input { flex: 1 4 130px; min-width: 0; }
+.reader .controls select { flex: 0 0.3 132px; min-width: 0; cursor: pointer; }
+.reader .controls .sort { flex: 0 1 176px; }
 .reader .scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 32px; outline: 0; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 
 .reader .rows { display: grid; column-gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -60,6 +62,7 @@
 .reader .row dl { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 6px 0 0; }
 .reader dt { color: var(--muted); font-size: 13px; }
 .reader dd { margin: 0; }
+.reader .top-few { margin-left: 4px; color: var(--muted); font-size: 13px; }
 .reader .count, .reader .foot { margin: 4px 0; color: var(--muted); font-size: 13px; }
 .reader .foot { margin-top: 16px; }
 .reader .empty { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
@@ -97,10 +100,12 @@
   .reader .original[data-tall="true"] > img { height: 100%; }
   .reader .original[data-tall="true"] > .button { position: absolute; float: none; right: 14px; bottom: 14px; }
 }
-@container reader (max-width: 560px) {
+@container reader (max-width: 560px) or ((min-width: 760.1px) and (max-width: 940px)) {
   .reader .controls { flex-wrap: wrap; }
   .reader .controls input { flex-basis: 100%; }
-  .reader .controls select { flex: 1 1 120px; }
+  .reader .controls select, .reader .controls .sort { flex: 1 1 120px; }
+}
+@container reader (max-width: 560px) {
   .top .left { display: none; }
 }
 
