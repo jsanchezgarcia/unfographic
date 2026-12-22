@@ -13,7 +13,7 @@ pnpm install
 pnpm build:extension
 ```
 
-Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `dist-extension` folder. Then open the extension's options and connect an account.
+Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `dist-extension` folder. You get five free reads while the shared budget lasts. To keep going, open the extension's options and connect an account.
 
 | Account | What it costs you | Speed |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 - **No account:** nothing is sent until you click. A click uses a free read when they are available. The image goes through Unfographic's server, which does not store it.
 - **Access key:** for people who run their own server. Images go to that server, which stores results and a copy of every chart it sees.
 
-Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk.
+Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://skim.juansg-eng.workers.dev/privacy.
 
 ## What it gets wrong
 

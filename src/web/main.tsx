@@ -28,7 +28,7 @@ function Landing() {
         <h1>Turn a crowded infographic into a list you can search and sort</h1>
         <p className="lede">{appName} is a Chrome extension for X. Point at a chart in your feed and it reads the small print for you, then writes a short summary.</p>
         <p>
-          It's a side project and isn't open to everyone yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> for updates.
+          It's a side project and isn't open to everyone yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> for updates. Read the <a href="/privacy">privacy policy</a>.
         </p>
       </header>
       {example && (
