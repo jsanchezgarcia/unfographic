@@ -40,6 +40,16 @@ describe("columns", () => {
     expect(values(["1 year", "3 years", "0"])).toEqual([["1 year", 1], ["3 years", 3], ["0", 0]]);
   });
 
+  it("survives notes and scales made to break it", () => {
+    const list = items(["~" + " ".repeat(20_000) + "x", "~" + " ".repeat(200) + "x"]);
+    const started = performance.now();
+    expect(columnsOf({ ...empty, items: list }).columns).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(200);
+    const ticks = [0, 1e-150, 2e-150].map((value, index) => ({ value, at: 0.1 + index / 4 }));
+    const [column] = columnsOf({ ...empty, items: items([null, null]), scales: { x: { name: "Tiny", prefix: "", suffix: "", ticks } } }).columns;
+    expect(column!.text(items([null])[0]!)).toContain("~");
+  });
+
   it("leaves ordinary notes alone", () => {
     const list = items(["free on weekdays", "opens at 9 and closes when the 14 volunteers go home", null]);
     expect(columnsOf({ ...empty, items: list }).columns).toEqual([]);

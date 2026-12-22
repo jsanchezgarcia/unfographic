@@ -29,6 +29,10 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 
 Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://skim.juansg-eng.workers.dev/privacy.
 
+## Shared links
+
+"Copy link" saves the list, the address of the image on X and the post's address on Unfographic's server, and anyone with the link can open them. The image is not copied. Links last 90 days and can be removed in the extension's settings.
+
 ## What it gets wrong
 
 It can miss items on text-heavy sheets, and it can place an item on its neighbour's marker when a chart is crowded. Values marked ~ are read off an axis, so they are approximate.
@@ -119,6 +123,14 @@ wrangler secret put FREE_MODEL_API_KEY   # a separate key with a $10 limit that 
 The Ledger holds back the full $0.15 before a read starts and returns what was not spent, so reads running together cannot pass the $10. OpenRouter charges a request when it finishes, so the key's own limit is only the second line. Requests carry the highest price the Worker will pay. If the model's price goes up or `MODEL` changes, update `src/core/budget.ts`, or free reads will fail. To pay for more reads, raise both the key's limit and `FREE_DOLLAR_LIMIT`, which counts everything spent so far.
 
 The Worker does not store or log these images or results. Addresses are stored only as a keyed hash that changes daily.
+
+### Shared links
+
+`POST /api/links` is open to anyone, so that people without the access key can share. It accepts only lists whose image is on `pbs.twimg.com/media`, up to 48 KB each. The limits are 20 links a day per installed extension, 40 per network and `DAILY_LINK_LIMIT` for everyone; without that variable it makes none. The server's owner can remove any link:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/links/<the id in the link>
+```
 
 ## Licence
 

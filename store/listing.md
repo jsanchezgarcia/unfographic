@@ -20,6 +20,7 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 > - a short summary of what the chart shows
 > - the original image next to the list
 > - a table you can copy into a spreadsheet
+> - a link you can send to someone who doesn't have the extension
 >
 > It reads scatter plots, rankings, tier lists, tables and cheat sheets.
 >
@@ -53,12 +54,12 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's settings, their OpenRouter or ChatGPT connection, a count of free reads left and their last 50 results. |
+| `storage` | Saves the user's settings, their OpenRouter or ChatGPT connection, a count of free reads left, their last 50 results and the links they have shared. |
 | `identity` | Opens OpenRouter's sign-in window and receives the result, so the user can connect their account. |
 | `declarativeNetRequestWithHostAccess` | During ChatGPT sign-in, OpenAI returns the user to a 127.0.0.1 address. A temporary rule stops Chrome loading that address, and the extension reads the sign-in code from it. The rule is removed when sign-in ends. |
 | Host: `x.com`, `twitter.com` (content script) | Shows the Unfographic button on images in posts and opens the reader over the page. |
 | Host: `pbs.twimg.com` | Downloads the image the user wants to read. X serves post images from this address. |
-| Host: `skim.juansg-eng.workers.dev` | Unfographic's own server, which handles free reads. |
+| Host: `skim.juansg-eng.workers.dev` | Unfographic's own server, which handles free reads and shared links. |
 | Host: `api.openai.com` | Sends images to OpenAI when the user has connected ChatGPT. |
 | Optional hosts: `127.0.0.1`, `auth.openai.com` | Requested only when the user clicks Connect ChatGPT, and given back when sign-in ends. |
 
@@ -71,7 +72,7 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 | Personally identifiable information | The email address on a connected ChatGPT account is shown in the settings. It is stored only on the user's computer. |
 | Authentication information | The OpenRouter key or ChatGPT sign-in. Stored on the user's computer and sent only to that service. |
 | Location | Covers IP addresses. The server uses one to limit free reads and keeps only a keyed hash that changes daily. |
-| Website content | Images from X posts, sent to be read. |
+| Website content | Images from X posts, sent to be read. When the user makes a link, the list, the image's address and the post's address are saved for 90 days. |
 
 Leave the others unticked. All three certifications apply: data is not sold, not used for unrelated purposes, and not used for creditworthiness or lending.
 

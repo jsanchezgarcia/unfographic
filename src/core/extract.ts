@@ -7,7 +7,7 @@ import { Extraction, type Item, type Position } from "./schema";
 import { columnsOf } from "./columns";
 import { alreadyRead, areaOf, isStray, missingFrom, type Order, parseCrossing, type Quadrant, quadrantPrefix, quadrants, reminder } from "./quadrants";
 import { parseScales } from "./scales";
-import { summaryPrompt } from "./summary";
+import { summaryCheckPrompt, summaryPrompt } from "./summary";
 import { labelSimilarity } from "./score";
 import { outlinePrompt, parseOutline, sectionParser, sectionPrompt, type Section } from "./written-list";
 
@@ -376,10 +376,16 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
   const writeSummary = async () => {
     const prompt = summaryPrompt(extraction);
     if (!prompt) return null;
-    const { content, usage } = await ask({ ...options, prompt, effort: "low" });
-    const summary = content.split("\n").map((line) => line.replace(/^[-*\u2022]\s+/, "").trim()).filter(Boolean);
-    if (summary.length >= 2 && summary.length <= 6) add({ summary });
-    return usage;
+    const write = async (prompt: string, fewest: number) => {
+      const { content, usage } = await ask({ ...options, prompt, effort: "low" });
+      const summary = content.split("\n").map((line) => line.replace(/^[-*\u2022]\s+/, "").trim()).filter(Boolean);
+      const usable = summary.length >= fewest && summary.length <= 6;
+      if (usable) add({ summary });
+      return { summary: usable ? summary : null, usage };
+    };
+    const draft = await write(prompt, 2);
+    const checked = draft.summary && (await optional(write(summaryCheckPrompt(extraction, draft.summary)!, 1)));
+    return [draft.usage, ...(checked ? [checked.usage] : [])];
   };
 
   const optional = <T>(work: Promise<T>) =>
@@ -389,5 +395,5 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     });
   const positionsUsage = await optional(checkPositions());
   const summaryUsage = await optional(writeSummary());
-  return { extraction, seconds: elapsed(), firstItemSeconds, listedSeconds, headerSeconds: header.seconds, usage: [...bodyUsage, ...header.usage, ...(positionsUsage ?? [null]), summaryUsage] };
+  return { extraction, seconds: elapsed(), firstItemSeconds, listedSeconds, headerSeconds: header.seconds, usage: [...bodyUsage, ...header.usage, ...(positionsUsage ?? [null]), ...(summaryUsage ?? [null])] };
 }

@@ -7,6 +7,7 @@ type Question =
   | { ask: "renew"; image: string }
   | { ask: "outcome"; image: string }
   | { ask: "spend"; kind: "check" | "chart"; limit: number }
+  | { ask: "claim-link"; person: string; network: string; limits: { person: number; network: number; day: number } }
   | { ask: "claim-free"; read: string; person: string; network: string; dollars: number; limits: FreeLimits }
   | { ask: "finish-free"; read: string; person: string; refund: number; worked: boolean };
 
@@ -73,6 +74,12 @@ export class Ledger {
     if (question.ask === "outcome") {
       const done = this.finished.get(question.image);
       return done ? { state: "done", result: done.result } : { state: this.reading.has(question.image) ? "busy" : "gone" };
+    }
+    if (question.ask === "claim-link") {
+      const { person, network, limits } = question;
+      const [byPerson, byNetwork] = ["link:" + person, "link:" + network];
+      if (!((this.spent[byPerson] ?? 0) < limits.person && (this.spent[byNetwork] ?? 0) < limits.network && this.spend("link", limits.day))) return false;
+      return this.spend(byPerson, limits.person) && this.spend(byNetwork, limits.network);
     }
     if (question.ask === "claim-free") {
       const { read, person, network, dollars, limits } = question;

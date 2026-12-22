@@ -1,6 +1,7 @@
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
 import { freeReads } from "../src/core/free";
+import { service, sharedLinks, unshare } from "./links";
 import { allowance, connect, keyPage } from "./openrouter";
 import "../src/web/web.css";
 
@@ -41,6 +42,27 @@ async function show() {
     : used.limit === null
       ? `${dollars(used.usage)} spent so far. You have not set a cap.`
       : `${dollars(used.usage)} spent so far, with ${dollars(used.limit_remaining ?? 0)} left of your ${dollars(used.limit)} cap.`;
+}
+
+async function showLinks() {
+  const links = await sharedLinks();
+  find("sharing").hidden = links.length === 0;
+  find("links").replaceChildren(
+    ...links.map((link) => {
+      const row = document.createElement("li");
+      const open = Object.assign(document.createElement("a"), { href: service + "/r/" + link.id, target: "_blank", rel: "noreferrer", textContent: link.title });
+      const until = Object.assign(document.createElement("span"), { textContent: "Until " + new Date(link.expires).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) });
+      const remove = Object.assign(document.createElement("button"), { className: "button", textContent: "Remove" });
+      remove.setAttribute("aria-label", "Remove the link to " + link.title);
+      remove.addEventListener("click", async () => {
+        remove.disabled = true;
+        say((await unshare(link)) ? "Link removed. It can take a minute to stop working everywhere." : "The link could not be removed. Try again.");
+        await showLinks();
+      });
+      row.append(open, until, remove);
+      return row;
+    }),
+  );
 }
 
 find("connect-button").addEventListener("click", async () => {
@@ -94,3 +116,4 @@ find("form").addEventListener("submit", async (event) => {
   await show();
 });
 void show();
+void showLinks();
