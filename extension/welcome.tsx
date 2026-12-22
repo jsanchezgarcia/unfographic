@@ -21,13 +21,13 @@ function Welcome() {
       <p className="brand"><Mark /> {appName}</p>
       <div>
         <section>
-          <h1>Point at a chart on X, then click the yellow button</h1>
-          <p className="lede">Try it on this chart first. It doesn't use a free read.</p>
-          <p className="actions"><a className="button main" href="https://x.com" target="_blank" rel="noreferrer">Open X</a> <span className="aside">Already open? Refresh it to see the button.</span></p>
-          <h2>You have {freeReads} free reads</h2>
-          <p>They come from a shared budget, so they can run out sooner. To read more, <a href="options.html" target="_blank">connect OpenRouter or ChatGPT</a>.</p>
+          <h1>On X, hover over a chart and click Unfographic</h1>
+          <p className="lede">Try the yellow button on this example. It won’t count toward your free reads.</p>
+          <p className="actions"><a className="button main" href="https://x.com" target="_blank" rel="noreferrer">Open X</a> <span className="aside">If X is open, refresh the tab.</span></p>
+          <h2>Try up to {freeReads} charts for free</h2>
+          <p>Free reads depend on a shared budget. If it runs out, <a href="options.html" target="_blank">connect OpenRouter or ChatGPT</a>.</p>
           <h2>Where your images go</h2>
-          <p>Until you connect an account, an image is sent only when you click its button. {appName}'s server passes it to an AI service and doesn't keep it. <a href={service + "/privacy"} target="_blank" rel="noreferrer">Privacy policy</a></p>
+          <p>For free reads, {appName} sends the image to OpenRouter only when you click. Our server doesn’t save it. <a href={service + "/privacy"} target="_blank" rel="noreferrer">Privacy policy</a></p>
         </section>
         <figure className="try">
           <img src={example} alt={"Example chart: " + extraction.title} />
