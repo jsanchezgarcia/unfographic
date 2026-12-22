@@ -32,6 +32,23 @@ function Found({ text, needle }: { text: string; needle: string }) {
 
 type Selection = { pinned: string[]; comparing: boolean; pointed: string[]; preview: (id: string | null) => void; toggle: (id: string) => void };
 
+function Filters({ name, options, value, onChange }: {
+  name: string;
+  options: { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  if (options.length < 2) return null;
+  return (
+    <div className="filters" role="group" aria-label={name}>
+      <button aria-label={`All ${name}`} aria-pressed={!value} onClick={() => onChange("")}>All</button>
+      {options.map(({ id, label }) => (
+        <button key={id} aria-pressed={value === id} onClick={() => onChange(value === id ? "" : id)}>{label}</button>
+      ))}
+    </div>
+  );
+}
+
 function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "", selection }: {
   selection: Selection;
   items: PlacedItem[];
@@ -62,7 +79,7 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
         return (
           <Fragment key={item.id}>
             {section && (index === 0 || sectionOf!(items[index - 1]!) !== section) && (
-              <li className="section"><h3>{section}</h3> <span>{items.filter((other) => sectionOf!(other) === section).length}</span></li>
+              <li className="section"><h3>{section}</h3><span>{count(items.filter((other) => sectionOf!(other) === section).length)}</span></li>
             )}
             <li
               className="row"
@@ -131,6 +148,9 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
   const [pointed, setPointed] = useState<string[]>([]);
   const reveal = useRef<string | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }, [group, category]);
   const selected = pinned.flatMap((id) => items.find((item) => item.id === id) ?? []);
   useLayoutEffect(() => {
     const pane = scroll.current;
@@ -221,26 +241,18 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
           </div>
 
           {shown === "list" && (
-            <div className="controls">
-              <input className="field" type="search" placeholder="Search" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
-              {sorts.length > 0 && (
-                <select className="field sort" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
-                  <option value="listed">{headed ? "Sort by section" : "In chart order"}</option>
-                  {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
-                </select>
-              )}
-              {usedGroups.length > 1 && (
-                <select className="field" aria-label="Section" value={group} onChange={(event) => setGroup(event.target.value)}>
-                  <option value="">All sections</option>
-                  {usedGroups.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              )}
-              {usedCategories.length > 1 && (
-                <select className="field" aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
-                  <option value="">All categories</option>
-                  {usedCategories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              )}
+            <div className="list-tools">
+              <div className="controls">
+                <input className="field" type="search" placeholder="Search" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
+                {sorts.length > 0 && (
+                  <select className="field sort" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
+                    <option value="listed">{headed ? "Sort by section" : "In chart order"}</option>
+                    {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+                  </select>
+                )}
+              </div>
+              <Filters name="sections" options={usedGroups} value={group} onChange={setGroup} />
+              <Filters name="categories" options={usedCategories} value={category} onChange={setCategory} />
             </div>
           )}
 
