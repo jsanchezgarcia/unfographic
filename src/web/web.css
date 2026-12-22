@@ -21,7 +21,7 @@ body:has(.full), body:has(.full) #root { height: 100dvh; }
 .settings .account { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: center; padding: 20px 0; border-top: 1px solid var(--rule); }
 .settings .account p { margin: 4px 0 0; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
 .settings .account .actions { margin: 0; color: var(--ink); }
-.settings h1:has(+ .lede[hidden]) { margin-bottom: 24px; }
+.settings h1 { margin-bottom: 24px; }
 .settings .switch { display: flex; gap: 12px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--rule); cursor: pointer; }
 .settings .switch input { width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--ink); transform: translateY(3px); }
 .settings .switch strong { display: block; font-weight: 650; }
@@ -54,7 +54,8 @@ body:has(.full), body:has(.full) #root { height: 100dvh; }
 .welcome section .lede { margin: 14px 0 32px; font-size: 18px; }
 .welcome .aside { color: var(--muted); font-size: 14px; }
 .welcome section h2 { margin: 24px 0 4px; font-size: 16px; font-weight: 650; }
-.welcome section h2 + p { margin: 0; color: var(--muted); font-size: 15px; }
+.welcome section h2 ~ p { margin: 0; color: var(--muted); font-size: 15px; }
+.welcome section h2 ~ p + p { margin-top: 16px; }
 .welcome .try { position: relative; margin: 0; }
 .welcome .try img { display: block; width: 100%; border: 1px solid var(--rule); border-radius: 14px; }
 .welcome .try button { position: absolute; top: 12px; right: 12px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--mark); color: var(--on-mark); font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); transition: transform 120ms var(--ease-out); }

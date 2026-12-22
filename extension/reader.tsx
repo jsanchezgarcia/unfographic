@@ -205,9 +205,9 @@ function App() {
           terms={id || agreed ? null : {
             text: (
               <>
-                <p>Anyone with the link can see the list, summary and chart, plus a link to the original post.</p>
-                <p>The link expires in {linkDays} days. You can remove it sooner in {appName} settings.</p>
-                <p>Next time, clicking “Copy link” will make the result public without asking again.</p>
+                <p>Anyone with the link can see the chart, list and summary, plus a link to the post on X.</p>
+                <p>Links expire after {linkDays} days. Remove them sooner in settings.</p>
+                <p>Next time, we won’t ask before making the link public.</p>
               </>
             ),
             agreed: () => { setAgreed(true); void chrome.storage.local.set({ sharing: true }); },

@@ -1,6 +1,5 @@
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
-import { freeReads } from "../src/core/free";
 import { service, sharedLinks, unshare } from "./links";
 import { allowance, connect, keyPage } from "./openrouter";
 import "../src/web/web.css";
@@ -17,14 +16,7 @@ async function show() {
   find<HTMLInputElement>("key").value = key ?? "";
   const own = Boolean(openrouter || chatgpt || key);
   find("scrolling").hidden = !own;
-  find("free").hidden = own;
-  find("intro").hidden = own;
-  if (!own) {
-    const left = ((await chrome.storage.local.get("freeLeft")).freeLeft as number | undefined) ?? freeReads;
-    find("free").textContent = left
-      ? `You can read up to ${left} ${left === freeReads ? "" : "more "}${left === 1 ? "chart" : "charts"} for free while the shared budget lasts. Only images you click go to OpenRouter.`
-      : "You’ve used your free reads.";
-  }
+  find("owner").hidden = !key && location.hash !== "#owner";
   find("plan-connect").hidden = chatgpt;
   find("plan-connected").hidden = !chatgpt;
   if (chatgpt) {
@@ -118,5 +110,6 @@ find("form").addEventListener("submit", async (event) => {
   say("Saved.");
   await show();
 });
+window.addEventListener("hashchange", () => void show());
 void show();
 void showLinks();
