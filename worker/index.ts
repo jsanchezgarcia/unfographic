@@ -7,6 +7,7 @@ import { extract, ExtractError, nothingFound, nothingToList } from "../src/core/
 import { freeReads, freeReadsUsedUp, installHeader } from "../src/core/free";
 import { postPattern } from "../src/core/post";
 import type { Extraction } from "../src/core/schema";
+import { canPreview, height, renderCard, width } from "./card";
 import { createLink, deleteLink, type Link, linkOf } from "./links";
 import { askLedger, renewEvery, type Claim, type LedgerNamespace, type Outcome } from "./ledger";
 
@@ -335,15 +336,24 @@ async function previewTags(env: Env, origin: string, id: string | null, link: Li
   const result = link ? link.extraction : stored && stored !== "none" ? (JSON.parse(stored) as Stored) : null;
   const title = result ? result.title || "Untitled chart" : appName;
   const count = result?.items?.length;
-  const description = count ? `${count} items from this chart, as a list you can search and sort.` : tagline;
-  const image = link ? link.image : id ? `${origin}/api/r/${id}/${(await env.STORE.getWithMetadata(cardKey(id), "arrayBuffer")).value ? "card" : "image"}` : origin + "/preview.jpg";
-  const tags = { "og:type": "website", "og:site_name": appName, "og:url": origin + (id ? "/r/" + id : "/"), "og:title": title, "og:description": description, "og:image": image, "og:image:alt": link ? "The original chart" : result ? "Preview of the chart and its list" : "A chart next to the list made from it" };
+  const description = count ? `${count} ${count === 1 ? "item" : "items"} from this chart, as a list you can search and sort.` : tagline;
+  const custom = id && result && count && canPreview(result);
+  const image = custom ? `${origin}/api/r/${id}/preview.png` : origin + "/preview.jpg";
+  const alt = custom ? `${title} · ${description}` : "A chart next to the list made from it";
+  const tags = {
+    "og:type": "website", "og:site_name": appName, "og:url": origin + (id ? "/r/" + id : "/"),
+    "og:title": title, "og:description": description, "og:image": image, "og:image:alt": alt,
+    "og:image:width": custom ? width : 1200, "og:image:height": custom ? height : 630, "og:image:type": custom ? "image/png" : "image/jpeg",
+  };
+  const original = link ? link.image : id && result && (await env.STORE.getWithMetadata(cardKey(id), "arrayBuffer")).value ? `${origin}/api/r/${id}/card` : null;
   return [
     `<title>${escaped(result ? title + " · " + appName : appName)}</title>`,
     `<meta name="description" content="${escaped(description)}" />`,
     ...(link ? ['<meta name="robots" content="noindex" />'] : []),
     '<meta name="twitter:card" content="summary_large_image" />',
-    ...Object.entries(tags).map(([name, content]) => `<meta property="${name}" content="${escaped(content)}" />`),
+    ...Object.entries({ title, description, image, "image:alt": alt }).map(([name, content]) => `<meta name="twitter:${name}" content="${escaped(content)}" />`),
+    ...Object.entries(tags).map(([name, content]) => `<meta property="${name}" content="${escaped(String(content))}" />`),
+    ...(original ? [`<meta property="og:image" content="${escaped(original)}" />`] : []),
   ].join("\n    ");
 }
 
@@ -384,7 +394,7 @@ async function refuse(request: Request, key: string): Promise<Response | null> {
 export default {
   async fetch(request: Request, env: Env, context: Context): Promise<Response> {
     const { pathname } = new URL(request.url);
-    const result = /^\/(?:api\/)?r\/([0-9a-f]{20})(\/image|\/card|\/share)?$/.exec(pathname);
+    const result = /^\/(?:api\/)?r\/([0-9a-f]{20})(\/image|\/card|\/share|\/preview\.png)?$/.exec(pathname);
     const reading = request.method === "GET" || request.method === "HEAD";
     const link = reading && result ? await linkOf(env, result[1]!) : null;
     const shared = reading && !!result && result[2] !== "/share" && (link !== null || (await env.STORE.get(sharedKey(result[1]!))) !== null);
@@ -411,6 +421,16 @@ export default {
     if (media && request.method === "GET") return imageResponse(env, chartPrefix + media);
     if (pathname === "/api/check" && request.method === "POST") return checkForChart(request, env);
     if (result?.[2] === "/share" && request.method === "POST") return shareResult(request, env, result[1]!);
+    if (reading && result?.[2] === "/preview.png") {
+      if (!shared || !env.ASSETS) return new Response(null, { status: 404 });
+      const extraction = link?.extraction ?? JSON.parse((await env.STORE.get(result[1]!)) ?? "null") as Extraction | null;
+      const asset = (path: string) => env.ASSETS!.fetch(new Request(new URL(path, request.url)));
+      if (!extraction?.items?.length || !canPreview(extraction)) return asset("/preview.jpg");
+      const template = await asset("/card.bin");
+      if (!template.ok || template.headers.get("content-type")?.includes("text/html")) return asset("/preview.jpg");
+      const card = await renderCard(await template.arrayBuffer(), extraction);
+      return new Response(card, { headers: { "content-type": "image/png", "cache-control": "no-store" } });
+    }
     const match = /^\/api\/r\/([0-9a-f]{20})(\/image|\/card)?$/.exec(pathname);
     if (match && reading) {
       const id = match[1]!;
