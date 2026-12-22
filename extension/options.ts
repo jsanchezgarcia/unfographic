@@ -9,13 +9,14 @@ const dollars = (amount: number) => "$" + amount.toFixed(2);
 const say = (message: string) => { find("status").textContent = message; };
 
 async function show() {
-  const { openrouter, chatgpt, key, ahead } = await settings();
+  const { openrouter, chatgpt, key, ahead, preference } = await settings();
   find("connect").hidden = Boolean(openrouter);
   find("connected").hidden = !openrouter;
-  find<HTMLInputElement>("ahead").checked = ahead;
+  const toggle = find<HTMLInputElement>("ahead");
+  toggle.checked = ahead;
+  toggle.onchange = preference ? () => void chrome.storage.local.set({ [preference]: toggle.checked }) : null;
   find<HTMLInputElement>("key").value = key ?? "";
-  const own = Boolean(openrouter || chatgpt || key);
-  find("scrolling").hidden = !own;
+  find("scrolling").hidden = !preference;
   find("owner").hidden = !key && location.hash !== "#owner";
   find("plan-connect").hidden = chatgpt;
   find("plan-connected").hidden = !chatgpt;
@@ -65,10 +66,7 @@ find("connect-button").addEventListener("click", async () => {
   button.disabled = true;
   say("Finish signing in to OpenRouter in the new window.");
   await connect().then(
-    async () => {
-      await chrome.storage.local.set({ ahead: true });
-      say("Connected. You can go back to X.");
-    },
+    () => say("Connected. You can go back to X."),
     (error: unknown) => {
       console.error(error);
       say("OpenRouter wasn't connected. Try again.");
@@ -82,10 +80,7 @@ find("plan-button").addEventListener("click", async () => {
   button.disabled = true;
   say("Allow the two addresses Chrome asks about. Unfographic needs them only while you sign in. Then sign in to ChatGPT in the tab that opens.");
   await connectChatgpt().then(
-    async () => {
-      if (!(await settings()).openrouter) await chrome.storage.local.set({ ahead: false });
-      say("Connected. You can go back to X.");
-    },
+    () => say("Connected. You can go back to X."),
     (error: unknown) => {
       console.error(error);
       say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
@@ -103,7 +98,6 @@ find("disconnect").addEventListener("click", async () => {
   say("Disconnected.");
   await show();
 });
-find("ahead").addEventListener("change", () => void chrome.storage.local.set({ ahead: find<HTMLInputElement>("ahead").checked }));
 find("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   await chrome.storage.local.set({ key: find<HTMLInputElement>("key").value.trim() });
