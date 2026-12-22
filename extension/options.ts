@@ -1,5 +1,6 @@
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
+import { freeReads } from "../src/core/free";
 import { allowance, connect, keyPage } from "./openrouter";
 import "../src/web/web.css";
 
@@ -13,6 +14,13 @@ async function show() {
   find("connected").hidden = !openrouter;
   find<HTMLInputElement>("ahead").checked = ahead;
   find<HTMLInputElement>("key").value = key ?? "";
+  const own = Boolean(openrouter || chatgpt || key);
+  find("scrolling").hidden = !own;
+  find("free").hidden = own;
+  if (!own) {
+    const left = ((await chrome.storage.local.get("freeLeft")).freeLeft as number | undefined) ?? freeReads;
+    find("free").textContent = `${left ? `You have ${left} free ${left === 1 ? "read" : "reads"} left.` : "You have no free reads left."} An image is sent only when you click its button, through Unfographic's server, which doesn't keep it.`;
+  }
   find("plan-connect").hidden = chatgpt;
   find("plan-connected").hidden = !chatgpt;
   if (chatgpt) {
@@ -55,7 +63,7 @@ find("connect-button").addEventListener("click", async () => {
 find("plan-button").addEventListener("click", async () => {
   const button = find<HTMLButtonElement>("plan-button");
   button.disabled = true;
-  say("Finish signing in to ChatGPT in the tab that opens.");
+  say("Chrome will ask to let Unfographic use 127.0.0.1 and auth.openai.com, which it needs only while you sign in. Then finish signing in to ChatGPT in the tab that opens.");
   await connectChatgpt().then(
     async () => {
       if (!(await settings()).openrouter) await chrome.storage.local.set({ ahead: false });
@@ -83,5 +91,6 @@ find("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   await chrome.storage.local.set({ key: find<HTMLInputElement>("key").value.trim() });
   say("Saved.");
+  await show();
 });
 void show();

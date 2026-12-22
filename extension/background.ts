@@ -11,6 +11,9 @@ export type Permit = { permit: string; clicked: boolean };
 
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
+chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") }); });
+chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+
 async function save({ image, post }: CheckRequest): Promise<void> {
   const { key } = await settings();
   if (!key) return;

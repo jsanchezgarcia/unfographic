@@ -8,6 +8,7 @@ type StorageArea = {
 type ChromeEvent<Listener> = { addListener(listener: Listener): void; removeListener(listener: Listener): void };
 
 declare const chrome: {
+  action: { onClicked: { addListener(listener: () => void): void } };
   declarativeNetRequest: {
     updateSessionRules(change: { removeRuleIds?: number[]; addRules?: Array<{ id: number; condition: { urlFilter: string; resourceTypes: string[] }; action: { type: "block" } }> }): Promise<void>;
   };
@@ -26,6 +27,7 @@ declare const chrome: {
     id?: string;
     getURL(path: string): string;
     openOptionsPage(): void;
+    onInstalled: { addListener(listener: (details: { reason: string }) => void): void };
     sendMessage(message: unknown): Promise<unknown>;
     onMessage: { addListener(listener: (message: unknown, sender: { origin?: string }, reply: (value: unknown) => void) => boolean): void };
   };

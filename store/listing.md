@@ -45,7 +45,7 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 | --- | --- |
 | Store icon, 128x128 | `extension/public/icons/128.png` |
 | Small promo tile, 440x280 | `promo-440x280.png` |
-| Screenshots, 1280x800, in order | `1-list.png`, `2-summary.png`, `3-table.png`, `4-settings.png` |
+| Screenshots, 1280x800, in order | `1-list.png`, `2-summary.png`, `3-table.png`, `4-welcome.png`, `5-settings.png` |
 
 ## Privacy practices
 
@@ -79,7 +79,7 @@ Leave the others unticked. All three certifications apply: data is not sold, not
 
 ## Notes for the reviewer
 
-> No account is needed to test. Sign in to X, open a post with a chart image, point at the image and click the "Unfographic" button at its top left. A new install gets five free reads.
+> No account is needed to test. Sign in to X, open a post with a chart image, point at the image and click the "Unfographic" button at its top right. A new install opens a welcome page with a practice chart, and gets five free reads.
 >
 > Without a connected account the button appears on every large image, because nothing is sent until you click. An image with no chart in it shows "Nothing to list was found in that image."
 

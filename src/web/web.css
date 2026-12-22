@@ -1,47 +1,57 @@
-body { margin: 0; background: #fbfaf6; color: #1c1b18; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.home { max-width: 620px; margin: 0 auto; padding: 14vh 24px 64px; }
-.home h1 { margin: 0; font-size: 40px; letter-spacing: -0.02em; }
-.home .lede { margin: 8px 0 32px; color: #45423b; font-size: 18px; }
-.home a, .bar a { color: #1d6b48; }
-.drop {
-  display: grid; gap: 6px; width: 100%; padding: 56px 24px; border: 2px dashed #b9b3a4; border-radius: 10px;
-  background: #fff; color: inherit; font: inherit; text-align: center; cursor: pointer;
-}
-.drop:hover:not(:disabled), .drop[data-over="true"] { border-color: #1d6b48; background: #f3f8f4; }
-.drop:disabled { cursor: progress; border-style: solid; }
-.drop span { color: #6b675e; font-size: 14px; }
-.drop:focus-visible, .bar button:focus-visible { outline: 2px solid #1d6b48; outline-offset: 2px; }
-.error { margin-top: 16px; color: #a3261c; }
-.detail { color: #6b675e; font-size: 13px; overflow-wrap: anywhere; }
-.bar { max-width: 1180px; margin: 0 auto; padding: 16px 24px 0; display: flex; justify-content: space-between; align-items: center; }
-.bar a { font-weight: 700; text-decoration: none; color: #1c1b18; }
-.bar button { padding: 6px 12px; border: 1px solid #c9c4b7; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
-.bar .left { margin-left: 16px; color: #6b675e; font-size: 14px; }
-.actions { display: flex; gap: 8px; }
-.actions button, .key button { padding: 8px 14px; border: 1px solid #c9c4b7; border-radius: 6px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-.key { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.key label { grid-column: 1 / -1; font-weight: 600; }
-.key input { padding: 8px 10px; border: 1px solid #c9c4b7; border-radius: 6px; font: inherit; }
-.settings section, .settings details { margin-top: 32px; }
-.settings h2 { margin: 0 0 8px; font-size: 20px; }
-.settings h2 small { margin-left: 6px; color: #6b675e; font-size: 14px; font-weight: 400; }
-.settings [hidden] { display: none; }
-.settings .actions { align-items: center; gap: 16px; }
-.settings button.main { border-color: #1d6b48; background: #1d6b48; color: #fff; }
-.settings .switch { display: flex; gap: 10px; align-items: baseline; }
-.settings .switch strong { display: block; }
-.settings summary { cursor: pointer; }
-.settings .key { margin-top: 12px; }
-.share { display: flex; align-items: center; gap: 8px; margin: 0 8px 0 auto; }
-.share span { color: #6b675e; font-size: 13px; }
-.landing > header { max-width: 1180px; margin: 0 auto; padding: 56px 24px 0; }
-.landing .name { margin: 0 0 20px; font-weight: 700; }
-.landing h1 { max-width: 720px; margin: 0; font-size: 44px; line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-.landing header p:not(.name) { max-width: 690px; }
-.landing .lede { margin: 16px 0 12px; font-size: 19px; }
-.landing header a, .reader .byline a { color: #1d6b48; }
-.landing section { margin-top: 48px; border-top: 1px solid #e4e0d6; }
-.landing h2 { max-width: 1180px; margin: 32px auto 0; padding: 0 24px; font-size: 16px; }
-.landing .reader { padding-top: 12px; }
-.landing .reader h1 { max-width: none; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; }
-@media (max-width: 600px) { .landing h1 { font-size: 32px; } .landing > header { padding-top: 32px; } }
+@import "../theme.css";
+
+html:has(.full), .full { height: 100%; }
+body:has(.full), body:has(.full) #root { height: 100dvh; }
+.full { overflow: hidden; }
+
+.home { max-width: 640px; margin: 0 auto; padding: 11vh 24px 64px; }
+.home h1 { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; text-wrap: balance; }
+.home .lede { margin: 10px 0 28px; color: var(--muted); font-size: 18px; }
+.home .error { margin: 12px 0; font-size: 18px; }
+.home > .error:not(:nth-child(2)) { color: var(--danger); font-size: 16px; }
+.detail { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0 0; }
+.drop { display: grid; gap: 6px; width: 100%; padding: 56px 24px; border: 2px dashed var(--edge); border-radius: 12px; background: var(--paper); text-align: center; cursor: pointer; }
+.drop:hover, .drop[data-over="true"] { border-color: var(--ink); background: var(--hover); }
+.drop span { color: var(--muted); font-size: 14px; }
+
+.settings h2 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.3; }
+.settings h2 small { margin-left: 6px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.settings .account { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; align-items: center; padding: 20px 0; border-top: 1px solid var(--rule); }
+.settings .account p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.settings .account .actions { margin: 0; }
+.settings .switch { display: flex; gap: 12px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--rule); cursor: pointer; }
+.settings .switch input { width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--ink); transform: translateY(3px); }
+.settings .switch strong { display: block; font-weight: 650; }
+.settings .switch span { color: var(--muted); font-size: 15px; }
+.settings .switch strong { color: var(--ink); font-size: 16px; }
+.settings #status:empty { display: none; }
+.settings #status { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--mat); }
+.settings footer { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 15px; }
+.settings summary { width: fit-content; cursor: pointer; }
+.key { display: flex; gap: 8px; margin-top: 12px; }
+.key input { flex: 1; min-width: 0; }
+@media (max-width: 540px) { .settings .account { grid-template-columns: 1fr; gap: 14px; } }
+
+.landing { max-width: 1240px; margin: 0 auto; padding: 40px 24px 48px; }
+.landing .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 44px; font-size: 18px; font-weight: 700; }
+.landing > h1 { max-width: 19ch; margin: 0; font-size: clamp(34px, 5vw, 56px); font-weight: 750; line-height: 1.04; letter-spacing: -0.025em; }
+.landing .lede { max-width: 58ch; margin: 18px 0 0; color: var(--muted); font-size: 19px; }
+.landing > footer { margin-top: 28px; color: var(--muted); font-size: 14px; }
+.stage { height: min(760px, 86vh); margin-top: 40px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
+
+.welcome { max-width: 1040px; margin: 0 auto; padding: 48px 24px 72px; }
+.welcome .brand { display: flex; align-items: center; gap: 10px; margin: 0 0 32px; font-weight: 700; }
+.welcome > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; }
+.welcome section h1 { margin: 0; font-size: 40px; font-weight: 750; line-height: 1.06; letter-spacing: -0.02em; text-wrap: balance; }
+.welcome section .lede { margin: 14px 0 32px; font-size: 18px; }
+.welcome section h2 { margin: 24px 0 4px; font-size: 16px; font-weight: 650; }
+.welcome section h2 + p { margin: 0; color: var(--muted); font-size: 15px; }
+.welcome .try { position: relative; margin: 0; }
+.welcome .try img { display: block; width: 100%; border: 1px solid var(--rule); border-radius: 14px; }
+.welcome .try button { position: absolute; top: 12px; right: 12px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--mark); color: var(--on-mark); font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); transition: transform 120ms var(--ease-out); }
+.welcome .try button:active { transform: scale(0.97); }
+.welcome dialog { width: min(1240px, calc(100vw - 48px)); max-width: none; height: calc(100dvh - 48px); max-height: none; padding: 0; border: 0; border-radius: 12px; overflow: hidden; }
+.welcome dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.welcome dialog .large { width: 100vw; height: 100dvh; border-radius: 0; overflow: auto; }
+@media (max-width: 760px) { .welcome > div { grid-template-columns: 1fr; gap: 32px; } .welcome section h1 { font-size: 32px; } }

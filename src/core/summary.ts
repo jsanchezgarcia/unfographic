@@ -32,9 +32,9 @@ export function summaryPrompt(extraction: Extraction): string | null {
       const text = (index: number) => {
         const at = value(index);
         if (at === null) return "";
-        return Math.abs(at) < 0.15 ? "in the middle" : (Math.abs(at) > 0.7 ? "far toward " : "toward ") + (at > 0 ? high : low);
+        return Math.abs(at) < 0.15 ? "neither" : (Math.abs(at) > 0.7 ? "strongly: " : "somewhat: ") + (at > 0 ? high : low);
       };
-      measures.push({ name: label || `${low} to ${high}`, value, text, ends: [`Closest of all to "${high}"`, `Closest of all to "${low}"`] });
+      measures.push({ name: label || `${low} to ${high}`, value, text, ends: [`Strongest "${high}"`, `Strongest "${low}"`] });
     }
   if (items.length < 5 || measures.every((measure) => items.every((_, index) => measure.value(index) === null))) return null;
 
@@ -52,7 +52,10 @@ export function summaryPrompt(extraction: Extraction): string | null {
   return [
     `Below is everything read from a chart titled "${extraction.title}"${extraction.subtitle ? ` (${extraction.subtitle})` : ""}. Write its summary: three to five sentences, one per line, no bullets, for someone who has not seen it and wants to know what is surprising.`,
     "Lead with the most striking finding. Prefer comparisons a reader would repeat to a friend: two items close on one measure and far apart on the other, one item far from the rest, a group that breaks the pattern, a joke the chart is making. Name the items and give the figures that make the point. Keep each sentence short and plain.",
-    'Every claim must follow from the rows below. Call an item the highest, lowest, most or least of all only when the list below the rows puts it first at that end; for any other item, say where it stands without a ranking. Do not write "only", "every" or a count unless you have checked all the rows. Quote the figures themselves; do not write ratios, fractions, sums or averages you worked out, beyond a plain "about half" or "about double". Do not mention missing values. Do not explain causes, give advice, or add outside knowledge. Figures marked ~ are read off a scale: round them and say "about". When a column says which end of a scale an item leans toward, keep to that wording and never turn it around into "least" of the opposite end. Do not describe the chart itself, its axes, its colours or its source.',
+    'Every claim must follow from the rows below. Call an item the highest, lowest, most or least of all only when the list below the rows puts it first at that end; for any other item, say where it stands without a ranking. Do not write "only", "every" or a count unless you have checked all the rows. Quote the figures themselves; do not write ratios, fractions, sums or averages you worked out, beyond a plain "about half" or "about double". Do not mention missing values. Do not explain causes, give advice, or add outside knowledge. Figures marked ~ are read off a scale: round them and say "about". Do not describe the chart itself, its axes, its colours or its source.',
+    ...(columns.length === 0 && axes
+      ? [`The last two columns say which end of a scale each item is at, and how strongly. Turn that into ordinary words, the way you would tell a friend. For an item that is "strongly: Takes real effort", write "takes a lot of effort"; for "somewhat: Takes real effort", write "takes some effort". Pick words that fit the scale: something is "absurd" or "a bit absurd", not "a lot absurd". Do not write "leans", "sits", "far toward", "closest to", "strongly" or "end", and do not quote the names of the ends or of the sections. Do not turn one end into "least" of the other.`]
+      : []),
     "Output only the sentences.",
     "",
     ["Columns: item", "note", "section", "category", ...measures.map((measure) => measure.name)].join(" | "),
