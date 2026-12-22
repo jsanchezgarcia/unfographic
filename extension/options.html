@@ -9,12 +9,11 @@
   <body>
     <main class="home settings">
       <h1>Unfographic settings</h1>
-      <p class="lede" id="intro">Connect an account to read more charts. Images then go straight from your browser to that service.</p>
       <p id="status" role="status"></p>
       <section id="connect" class="account">
         <div>
-          <h2>OpenRouter <small>Fastest</small></h2>
-          <p>Usually under a cent a chart. You choose a spending cap. Large images on X are sent as you scroll, so charts are ready when you open them. You can turn that off here.</p>
+          <h2>OpenRouter <small>Usually under 1¢ per chart</small></h2>
+          <p>Set a spending cap when you connect. OpenRouter also charges for checking images as you scroll. You can turn this off.</p>
         </div>
         <button id="connect-button" class="button main">Connect OpenRouter</button>
       </section>
@@ -27,8 +26,8 @@
       </section>
       <section id="plan-connect" class="account">
         <div>
-          <h2>ChatGPT <small>Slower</small></h2>
-          <p>Counts toward your paid plan's limits.</p>
+          <h2>ChatGPT <small>Paid plan required</small></h2>
+          <p>Reads count toward your plan’s limits. By default, only images you click go to ChatGPT.</p>
         </div>
         <button id="plan-button" class="button">Connect ChatGPT</button>
       </section>
@@ -39,16 +38,15 @@
         </div>
         <p class="actions"><a class="button" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">See your usage</a> <button id="plan-disconnect" class="button">Disconnect</button></p>
       </section>
-      <label class="switch" id="scrolling" hidden><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong> Large images on X are sent as you scroll, so charts are ready when you open them. When this is off, images are sent only when you click, and the button shows on all large images.</span></label>
+      <label class="switch" id="scrolling" hidden><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong> Checks large images, including photos and screenshots. This uses credits or counts toward your plan even if you don’t click.</span></label>
       <section id="sharing" hidden>
         <h2>Your shared links</h2>
         <ul id="links"></ul>
       </section>
       <footer>
-        <span id="free"></span>
         <a href="https://skim.juansg-eng.workers.dev/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
-        <details>
-          <summary>I have an access key</summary>
+        <details id="owner" hidden>
+          <summary>Server owner settings</summary>
           <form id="form" class="key">
             <input id="key" class="field" type="password" aria-label="Access key" autocomplete="off" spellcheck="false" />
             <button class="button">Save</button>

@@ -205,8 +205,9 @@ function App() {
           terms={id || agreed ? null : {
             text: (
               <>
-                <p>Anyone with the link can see this list, the chart and the post it came from.</p>
-                <p>{appName}'s server keeps the list for {linkDays} days. You can remove the link sooner in the settings.</p>
+                <p>Anyone with the link can see the chart, list and summary, plus a link to the post on X.</p>
+                <p>Links expire after {linkDays} days. Remove them sooner in settings.</p>
+                <p>Next time, we won’t ask before making the link public.</p>
               </>
             ),
             agreed: () => { setAgreed(true); void chrome.storage.local.set({ sharing: true }); },
@@ -224,20 +225,24 @@ function App() {
       <main className="home">
         <h1>{title}</h1>
         <p className="lede" role="alert">{text}</p>
-        {error?.detail && <p className="detail">{error.detail}</p>}
+        {error?.detail && <details className="detail"><summary>Error details</summary>{error.detail}</details>}
         <p className="actions">{actions}</p>
       </main>
     </>
   );
-  if (error?.status === 403) return problem("Free reads are used up", "Connect your own account to read more charts.", settingsButton("Connect an account"));
+  if (error?.status === 403) return problem(
+    left === 0 ? "You’ve used your free reads" : "Free reads aren’t available right now",
+    "To keep reading, connect OpenRouter or a paid ChatGPT account.",
+    settingsButton("Connect an account"),
+  );
   if (error?.status === 401)
     return error.message === keyRefused
       ? problem(keyRefused, "Check it in Unfographic's settings, then try again.", <>{settingsButton("Open settings")}{again}</>)
-      : problem("Connect an account to read this", "OpenRouter usually costs under a cent a chart. You can also use your paid ChatGPT plan.", settingsButton("Connect an account"));
-  if (error?.status === 422) return problem("No list in this image", "Unfographic works on charts, rankings, tables and other images with labeled items.", again);
+      : problem("Reconnect your account", error.message, settingsButton("Open settings"));
+  if (error?.status === 422) return problem("We couldn’t find a list", "Try a chart, ranking or table with readable labels.", <><button className="button main" onClick={close}>Back to X</button>{again}</>);
   if (error)
     return problem(
-      "That didn't work",
+      "Couldn’t read this image",
       error.message,
       <>
         {error.status === 402 && <button className="button main" onClick={() => void settings().then(async ({ openrouter }) => window.open(openrouter ? await keyPage(openrouter) : planUsage, "_blank", "noreferrer"))}>Check your limit</button>}

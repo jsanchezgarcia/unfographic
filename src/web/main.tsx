@@ -30,9 +30,9 @@ function Landing() {
     <main className="landing">
       <p className="brand"><Mark /> {appName}</p>
       <h1>Turn a crowded infographic into a list</h1>
-      <p className="lede">{appName} is a Chrome extension for X. Point at a chart, click the button, then search and sort what's on it.</p>
+      <p className="lede">Hover over a chart on X and click {appName} to search the list, sort it or copy it into a spreadsheet.</p>
       <p className="actions">
-        {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>Not in the Chrome Web Store yet. Follow <a href={"https://x.com/" + maker}>@{maker}</a> to hear when it is.</span>}
+        {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>Coming to the Chrome Web Store. Follow <a href={"https://x.com/" + maker}>@{maker}</a> for launch updates.</span>}
       </p>
       <div className="stage">{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
       <footer><span>Made by <a href={"https://x.com/" + maker}>@{maker}</a></span> <a href="https://github.com/jsanchezgarcia/unfographic">Source code</a> <a href="/privacy">Privacy policy</a></footer>
@@ -142,7 +142,7 @@ function App() {
   if (id && missing)
     return (
       <main className="home">
-        <h1>Nothing here</h1>
+        <h1>Chart unavailable</h1>
         <p className="lede">{visitor ? "This link may have expired or been removed." : "This link doesn't match an image " + appName + " has read."}</p>
         <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{visitor ? "What is " + appName + "?" : "Read an image"}</a>
       </main>

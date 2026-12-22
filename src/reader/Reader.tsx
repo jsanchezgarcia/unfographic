@@ -198,7 +198,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
               <>
                 {(needle || group || category) && visible.length > 0 && <p className="count">{visible.length} of {count(items.length)}</p>}
                 {visible.length === 0 && (
-                  <p className="empty">Nothing matches. <button className="button" onClick={() => { setQuery(""); setGroup(""); setCategory(""); }}>Show all {items.length}</button></p>
+                  <p className="empty">No matching items. <button className="button" onClick={() => { setQuery(""); setGroup(""); setCategory(""); }}>Show all {items.length}</button></p>
                 )}
                 {visible.length > 0 && (
                   <Rows
@@ -211,7 +211,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                     needle={needle}
                   />
                 )}
-                {columns.some((column) => column.estimated) && <p className="foot">Values marked ~ are estimates from the chart's axes.{unsure && " A ? means nearby items may be mixed up."}</p>}
+                {columns.some((column) => column.estimated) && <p className="foot">~ marks an estimate based on the chart’s axes.{unsure && " A question mark means two nearby items may be mixed up."}</p>}
               </>
             )}
 

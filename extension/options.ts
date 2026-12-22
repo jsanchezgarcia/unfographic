@@ -1,6 +1,5 @@
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
-import { freeReads } from "../src/core/free";
 import { service, sharedLinks, unshare } from "./links";
 import { allowance, connect, keyPage } from "./openrouter";
 import "../src/web/web.css";
@@ -17,17 +16,12 @@ async function show() {
   find<HTMLInputElement>("key").value = key ?? "";
   const own = Boolean(openrouter || chatgpt || key);
   find("scrolling").hidden = !own;
-  find("free").hidden = own;
-  find("intro").hidden = own;
-  if (!own) {
-    const left = ((await chrome.storage.local.get("freeLeft")).freeLeft as number | undefined) ?? freeReads;
-    find("free").textContent = `${left ? `You have ${left} free ${left === 1 ? "read" : "reads"} left.` : "You have no free reads left."} Images are sent only when you click. They go through Unfographic's server, which doesn't keep them.`;
-  }
+  find("owner").hidden = !key && location.hash !== "#owner";
   find("plan-connect").hidden = chatgpt;
   find("plan-connected").hidden = !chatgpt;
   if (chatgpt) {
     const { email } = (await account()) ?? {};
-    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "OpenRouter is used first because it's faster."].filter(Boolean).join(" ");
+    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "Disconnect OpenRouter to use ChatGPT."].filter(Boolean).join(" ");
   }
   if (!openrouter) return;
   find("spent").textContent = "";
@@ -39,7 +33,7 @@ async function show() {
     return show();
   }
   find("spent").textContent = !used
-    ? "Your spending isn't shown because OpenRouter couldn't be reached."
+    ? "Couldn’t load your spending. Check OpenRouter for your balance."
     : used.limit === null
       ? `${dollars(used.usage)} spent so far. You haven't set a cap.`
       : `${dollars(used.usage)} spent so far, with ${dollars(used.limit_remaining ?? 0)} left of your ${dollars(used.limit)} cap.`;
@@ -52,12 +46,12 @@ async function showLinks() {
     ...links.map((link) => {
       const row = document.createElement("li");
       const open = Object.assign(document.createElement("a"), { href: service + "/r/" + link.id, target: "_blank", rel: "noreferrer", textContent: link.title });
-      const until = Object.assign(document.createElement("span"), { textContent: "Until " + new Date(link.expires).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) });
+      const until = Object.assign(document.createElement("span"), { textContent: "Expires " + new Date(link.expires).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) });
       const remove = Object.assign(document.createElement("button"), { className: "button", textContent: "Remove" });
       remove.setAttribute("aria-label", "Remove the link to " + link.title);
       remove.addEventListener("click", async () => {
         remove.disabled = true;
-        say((await unshare(link)) ? "Link removed. It can take a minute to stop working everywhere." : "The link couldn't be removed. Try again.");
+        say((await unshare(link)) ? "Link removed. It may still work for up to a minute." : "The link couldn't be removed. Try again.");
         await showLinks();
       });
       row.append(open, until, remove);
@@ -69,7 +63,7 @@ async function showLinks() {
 find("connect-button").addEventListener("click", async () => {
   const button = find<HTMLButtonElement>("connect-button");
   button.disabled = true;
-  say("Finish signing in to OpenRouter in the window that opened.");
+  say("Finish signing in to OpenRouter in the new window.");
   await connect().then(
     async () => {
       await chrome.storage.local.set({ ahead: true });
@@ -116,5 +110,6 @@ find("form").addEventListener("submit", async (event) => {
   say("Saved.");
   await show();
 });
+window.addEventListener("hashchange", () => void show());
 void show();
 void showLinks();

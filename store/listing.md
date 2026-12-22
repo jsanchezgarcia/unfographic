@@ -12,28 +12,22 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 
 **Description:**
 
-> Some charts on X pack 80 labels into one image. Unfographic turns them into lists you can search and sort.
+> Hover over a chart on X and click Unfographic. Search, sort and filter the list beside the original image.
 >
-> Point at a chart and click the Unfographic button. You get:
+> Read a short summary, copy the table into a spreadsheet or share a public link. Links expire after 90 days.
 >
-> - the items it can read, as a list you can search, sort and filter
-> - a short summary of what the chart shows
-> - the original image next to the list
-> - a table you can copy into a spreadsheet
-> - a link you can send to someone who doesn't have the extension
+> Cost
+> Try up to five charts free. For more, connect an account:
+> - OpenRouter: usually under a cent per chart. You can set a spending cap.
+> - ChatGPT: reads count toward your paid plan’s limits.
 >
-> It reads scatter plots, rankings, tier lists, tables and cheat sheets.
+> Which images get sent
+> Free reads send images to OpenRouter only when you click. ChatGPT also waits for a click by default.
 >
-> WHAT IT COSTS
-> You can try up to five charts free, while the shared free budget lasts. After that, connect one of your own accounts:
-> - OpenRouter: usually under a cent a chart. You choose a spending cap when you connect.
-> - ChatGPT: slower, and counts toward your paid plan's limits.
+> Connecting OpenRouter turns on “Read charts as I scroll”. OpenRouter charges for checking large images, including photos and screenshots. You can turn this off in settings.
 >
-> WHERE YOUR IMAGES GO
-> An AI service reads the charts, so images leave your computer. Before you connect an account, an image is sent only when you click its button. After you connect OpenRouter, large images on X are sent to it as you scroll, so charts are ready when you open them. You can turn that off in the settings. With ChatGPT, it starts off.
->
-> WHAT IT GETS WRONG
-> It can miss items on very crowded images or put one in the wrong place. Values marked ~ are estimates from the chart's axes. Check the original before you rely on a number.
+> Accuracy
+> AI can miss or misplace items. Check numbers against the original, especially estimates marked ~.
 >
 > The code is open source: https://github.com/jsanchezgarcia/unfographic
 >
@@ -80,8 +74,8 @@ Leave the others unticked. All three certifications apply: data is not sold, not
 
 ## Notes for the reviewer
 
-> No account is needed to test. Sign in to X, open a post with a chart image, point at the image and click the "Unfographic" button at its top right. A new install opens a welcome page with a practice chart, and gets five free reads.
+> Try the sample chart on the welcome page without an account. To test on X, sign in to X, hover over a chart and click “Unfographic” at the top right. You can try up to five charts free.
 >
-> Without a connected account the button appears on every large image, because nothing is sent until you click. An image with no chart in it shows "Nothing to list was found in that image."
+> Without a connected account the button appears on every large image, because nothing is sent until you click. An image with no chart in it shows "We couldn’t find a list"
 
 Free reads must be on, with budget left, while the review is open.
