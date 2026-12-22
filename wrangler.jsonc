@@ -1,0 +1,11 @@
+{
+  "name": "skim",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": true },
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+  "kv_namespaces": [{ "binding": "STORE", "id": "6cc0964df41b491495f985142de05e8b" }],
+  "vars": { "MODEL": "anthropic/claude-haiku-5.5", "MODEL_EFFORT": "none", "MODEL_BASE_URL": "https://openrouter.ai/api/v1", "DAILY_NEW_IMAGE_LIMIT": "300", "DAILY_CHECK_LIMIT": "5000", "DAILY_FREE_LIMIT": "200", "FREE_DOLLAR_LIMIT": "10" }
+}

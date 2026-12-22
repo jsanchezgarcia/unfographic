@@ -1,0 +1,229 @@
+import type { CheckRequest, Permit, Verdict } from "./background";
+
+const appName = "Unfographic";
+const button = document.createElement("button");
+button.textContent = appName;
+button.title = "Read this image as a list";
+button.style.cssText =
+  "position:fixed;z-index:2147483646;display:none;padding:6px 12px;border:0;border-radius:999px;background:#1d6b48;color:#fff;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)";
+document.documentElement.append(button);
+
+const lookEvery = 400;
+const maxKept = 4;
+const maxFrames = 8;
+
+type Overlay = { backdrop: HTMLElement; frame: HTMLIFrameElement; ready: Promise<unknown>; done: boolean };
+
+const kept = new Map<string, Overlay>();
+const started = new Set<string>();
+let hovered: HTMLImageElement | null = null;
+let pointer: { x: number; y: number } | null = null;
+let lastTarget: EventTarget | null = null;
+const verdicts = new Map<string, Verdict | "checking">();
+let lastSeen = new Set<string>();
+let closeOpen: (() => void) | null = null;
+let cutOff = false;
+
+function sizedUrl(image: HTMLImageElement, name: string): string {
+  const url = new URL(image.src);
+  if (url.searchParams.has("name")) url.searchParams.set("name", name);
+  return url.href;
+}
+
+const largeUrl = (image: HTMLImageElement) => sizedUrl(image, "large");
+
+function bigEnough(image: HTMLImageElement): boolean {
+  const box = image.getBoundingClientRect();
+  return box.width >= 200 && box.height >= 150;
+}
+
+function mostlyVisible(image: HTMLImageElement): boolean {
+  const box = image.getBoundingClientRect();
+  const height = Math.min(box.bottom, innerHeight) - Math.max(box.top, 0);
+  const width = Math.min(box.right, innerWidth) - Math.max(box.left, 0);
+  return width > 0 && height > 0 && (width * height) / (box.width * box.height) >= 0.5;
+}
+
+function postOf(image: HTMLImageElement): string | null {
+  const link = image.closest<HTMLAnchorElement>('a[href*="/status/"]') ?? image.closest("article")?.querySelector<HTMLAnchorElement>('a[href*="/status/"]:has(time)');
+  const path = /^\/\w{1,20}\/status\/\d+/.exec(new URL(link?.href ?? location.href).pathname)?.[0];
+  return path ? "https://x.com" + path : null;
+}
+
+function connected(): boolean {
+  if (!cutOff && !chrome.runtime?.id) {
+    cutOff = true;
+    button.textContent = "Refresh to use " + appName;
+    button.title = appName + " was updated. Refresh this page to use it.";
+  }
+  return !cutOff;
+}
+
+async function judge(image: HTMLImageElement) {
+  const url = largeUrl(image);
+  verdicts.set(url, "checking");
+  const verdict = !connected() ? "unknown" : ((await chrome.runtime.sendMessage({ check: sizedUrl(image, "small"), image: url, post: postOf(image) } satisfies CheckRequest).catch(() => "unknown")) as Verdict);
+  verdicts.set(url, verdict);
+  if (!closeOpen) followPointer();
+}
+
+function lookAround() {
+  if (document.visibilityState !== "visible" || closeOpen || cutOff) return;
+  const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')].filter((image) => bigEnough(image) && mostlyVisible(image));
+  const seen = new Set(images.map(largeUrl));
+  for (const image of images) {
+    const url = largeUrl(image);
+    if (!lastSeen.has(url)) continue;
+    const verdict = verdicts.get(url);
+    if (!verdict) void judge(image);
+    if (verdict === "chart" && !started.has(url)) prepare(url, postOf(image));
+  }
+  lastSeen = seen;
+  followPointer();
+}
+
+function imageUnder(target: EventTarget | null): HTMLImageElement | null {
+  if (!(target instanceof Element)) return null;
+  const image = target instanceof HTMLImageElement ? target : (target.closest('[data-testid="tweetPhoto"]')?.querySelector("img") ?? null);
+  if (!image || !image.src.startsWith("https://pbs.twimg.com/media/")) return null;
+  return bigEnough(image) ? image : null;
+}
+
+const allow = (permit: string, clicked: boolean) => chrome.runtime.sendMessage({ permit, clicked } satisfies Permit);
+
+function prepare(imageUrl: string, post: string | null): Overlay {
+  const existing = kept.get(imageUrl);
+  if (existing) {
+    kept.delete(imageUrl);
+    kept.set(imageUrl, existing);
+    return existing;
+  }
+  started.add(imageUrl);
+  const backdrop = document.createElement("div");
+  backdrop.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:rgba(0,0,0,.6)";
+  const frame = document.createElement("iframe");
+  const ready = new Promise<void>((resolve) => {
+    const message = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow || event.data !== "skim-ready") return;
+      window.removeEventListener("message", message);
+      resolve();
+    };
+    window.addEventListener("message", message);
+  });
+  void allow(imageUrl, false).then(() => { frame.src = chrome.runtime.getURL("reader.html") + "#" + new URLSearchParams({ image: imageUrl, ...(post ? { post } : {}) }); });
+  frame.title = appName;
+  frame.allow = "clipboard-write";
+  frame.style.cssText = "width:min(1240px,calc(100vw - 48px));height:calc(100vh - 48px);border:0;border-radius:12px;background:#fbfaf6";
+  backdrop.append(frame);
+  backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeOpen?.(); });
+  document.documentElement.append(backdrop);
+  const overlay: Overlay = { backdrop, frame, ready, done: false };
+  const finished = (event: MessageEvent) => {
+    if (event.source !== frame.contentWindow || !["skim-done", "skim-nothing"].includes(event.data)) return;
+    window.removeEventListener("message", finished);
+    overlay.done = true;
+    if (event.data !== "skim-nothing") return;
+    verdicts.set(imageUrl, "not-a-chart");
+    if (!closeOpen) followPointer();
+  };
+  window.addEventListener("message", finished);
+  kept.set(imageUrl, overlay);
+  for (const [url, old] of kept) {
+    if (kept.size <= maxKept) break;
+    if (url === imageUrl || (!old.done && kept.size <= maxFrames)) continue;
+    old.backdrop.remove();
+    kept.delete(url);
+  }
+  return overlay;
+}
+
+function open(imageUrl: string, post: string | null) {
+  closeOpen?.();
+  const { backdrop, frame, ready } = prepare(imageUrl, post);
+  const message = (event: MessageEvent) => {
+    if (event.data === "skim-close" && [frame, ...[...kept.values()].map((overlay) => overlay.frame)].some(({ contentWindow }) => contentWindow === event.source)) closeOpen?.();
+  };
+  const key = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    closeOpen?.();
+  };
+  closeOpen = () => {
+    backdrop.style.display = "none";
+    window.removeEventListener("message", message);
+    document.removeEventListener("keydown", key, true);
+    closeOpen = null;
+  };
+  window.addEventListener("message", message);
+  document.addEventListener("keydown", key, true);
+  backdrop.style.display = "grid";
+  frame.focus();
+  void Promise.all([ready, allow(imageUrl, true)]).then(() => frame.contentWindow?.postMessage("skim-open", chrome.runtime.getURL("")));
+}
+
+function place(image: HTMLImageElement) {
+  connected();
+  const verdict = verdicts.get(largeUrl(image));
+  if (verdict !== "chart" && verdict !== "unknown") {
+    button.style.display = "none";
+    return;
+  }
+  const box = image.getBoundingClientRect();
+  button.style.left = Math.max(box.left, 0) + 8 + "px";
+  button.style.top = Math.max(box.top, 0) + 8 + "px";
+  button.style.display = "block";
+}
+
+function hide() {
+  hovered = null;
+  button.style.display = "none";
+}
+
+function followPointer() {
+  const under = pointer && document.elementFromPoint(pointer.x, pointer.y);
+  if (under === button) return;
+  const image = imageUnder(under);
+  if (!image) return hide();
+  hovered = image;
+  if (!verdicts.has(largeUrl(image))) void judge(image);
+  place(image);
+}
+
+let settled: ReturnType<typeof setTimeout> | undefined;
+
+document.addEventListener(
+  "mousemove",
+  (event) => {
+    pointer = { x: event.clientX, y: event.clientY };
+    if (event.target !== button && (event.target !== lastTarget || !hovered)) followPointer();
+    lastTarget = event.target;
+  },
+  { capture: true, passive: true },
+);
+document.documentElement.addEventListener("mouseleave", () => {
+  pointer = null;
+  hide();
+});
+document.addEventListener(
+  "scroll",
+  () => {
+    hide();
+    clearTimeout(settled);
+    settled = setTimeout(followPointer, 120);
+  },
+  { capture: true, passive: true },
+);
+document.addEventListener("visibilitychange", () => {
+  for (const [url, verdict] of verdicts) if (verdict === "unknown") verdicts.delete(url);
+});
+setInterval(lookAround, lookEvery);
+button.addEventListener("click", (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (button.textContent !== appName) return location.reload();
+  if (!connected()) return;
+  if (!hovered) return;
+  const [url, post] = [largeUrl(hovered), postOf(hovered)];
+  hide();
+  open(url, post);
+});

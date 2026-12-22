@@ -1,0 +1,8 @@
+node_modules
+dist
+eval/results
+.env
+.dev.vars
+.wrangler
+dist-extension
+fixtures/x-*/

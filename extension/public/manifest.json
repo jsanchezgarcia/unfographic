@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Unfographic",
+  "version": "0.6.3",
+  "description": "Turn a crowded infographic on X into a list you can search and sort.",
+  "permissions": [
+    "storage",
+    "identity",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://skim.juansg-eng.workers.dev/*",
+    "https://pbs.twimg.com/*",
+    "https://api.openai.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*",
+    "https://auth.openai.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "reader.html",
+        "assets/*"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ]
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

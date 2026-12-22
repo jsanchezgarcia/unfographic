@@ -1,0 +1,502 @@
+{
+  "kind": "quadrant",
+  "title": "40 ways to spend a rainy Sunday",
+  "subtitle": "By how much energy they take and how good you feel at bedtime",
+  "source": {
+    "author": null,
+    "handle": "@juansg_eng"
+  },
+  "axes": {
+    "x": {
+      "label": "How you feel at bedtime",
+      "low": "Meh by bedtime",
+      "high": "Glad you did it"
+    },
+    "y": {
+      "label": "Energy",
+      "low": "Takes no effort at all",
+      "high": "Takes real effort"
+    }
+  },
+  "plot": {
+    "x0": 0.05,
+    "y0": 0.1282,
+    "x1": 0.95,
+    "y1": 0.9231,
+    "origin": {
+      "x": 0.5009,
+      "y": 0.5266
+    }
+  },
+  "quadrants": {
+    "topLeft": "chores with a view",
+    "topRight": "stories for Monday",
+    "bottomLeft": "where did the day go",
+    "bottomRight": "proper rest"
+  },
+  "groups": [
+    {
+      "id": "chores-with-a-view",
+      "label": "chores with a view"
+    },
+    {
+      "id": "stories-for-monday",
+      "label": "stories for Monday"
+    },
+    {
+      "id": "where-did-the-day-go",
+      "label": "where did the day go"
+    },
+    {
+      "id": "proper-rest",
+      "label": "proper rest"
+    }
+  ],
+  "categories": [],
+  "items": [
+    {
+      "id": "clean-out-the-junk-drawer",
+      "label": "Clean out the junk drawer",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.0862,
+        "y": 0.1809
+      }
+    },
+    {
+      "id": "sort-the-spice-rack",
+      "label": "Sort the spice rack",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.3083,
+        "y": 0.2017
+      }
+    },
+    {
+      "id": "fix-the-squeaky-door",
+      "label": "Fix the squeaky door",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.1182,
+        "y": 0.2421
+      }
+    },
+    {
+      "id": "descale-the-kettle",
+      "label": "Descale the kettle",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.31,
+        "y": 0.276
+      }
+    },
+    {
+      "id": "wash-the-windows-inside",
+      "label": "Wash the windows inside",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.1193,
+        "y": 0.3089
+      }
+    },
+    {
+      "id": "label-the-freezer",
+      "label": "Label the freezer",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.3256,
+        "y": 0.341
+      }
+    },
+    {
+      "id": "match-every-sock",
+      "label": "Match every sock",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.122,
+        "y": 0.3714
+      }
+    },
+    {
+      "id": "sew-on-that-button",
+      "label": "Sew on that button",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.312,
+        "y": 0.4087
+      }
+    },
+    {
+      "id": "back-up-your-photos",
+      "label": "Back up your photos",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.1168,
+        "y": 0.4354
+      }
+    },
+    {
+      "id": "clear-the-camera-roll",
+      "label": "Clear the camera roll",
+      "note": null,
+      "group": "chores-with-a-view",
+      "category": null,
+      "position": {
+        "x": 0.3255,
+        "y": 0.472
+      }
+    },
+    {
+      "id": "bake-bread-from-scratch",
+      "label": "Bake bread from scratch",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.5891,
+        "y": 0.1793
+      }
+    },
+    {
+      "id": "build-a-pillow-fort",
+      "label": "Build a pillow fort",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.7635,
+        "y": 0.2059
+      }
+    },
+    {
+      "id": "paint-a-bad-self-portrait",
+      "label": "Paint a bad self-portrait",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.5891,
+        "y": 0.2443
+      }
+    },
+    {
+      "id": "learn-one-card-trick",
+      "label": "Learn one card trick",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.7863,
+        "y": 0.2735
+      }
+    },
+    {
+      "id": "cook-a-three-course-dinner",
+      "label": "Cook a three-course dinner",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.5886,
+        "y": 0.3141
+      }
+    },
+    {
+      "id": "write-a-letter-by-hand",
+      "label": "Write a letter by hand",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.7744,
+        "y": 0.3368
+      }
+    },
+    {
+      "id": "rearrange-the-living-room",
+      "label": "Rearrange the living room",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.5854,
+        "y": 0.3726
+      }
+    },
+    {
+      "id": "make-a-photo-book",
+      "label": "Make a photo book",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.7648,
+        "y": 0.4029
+      }
+    },
+    {
+      "id": "try-a-recipe-from-1970",
+      "label": "Try a recipe from 1970",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.5675,
+        "y": 0.4388
+      }
+    },
+    {
+      "id": "record-a-song-on-your-phone",
+      "label": "Record a song on your phone",
+      "note": null,
+      "group": "stories-for-monday",
+      "category": null,
+      "position": {
+        "x": 0.7991,
+        "y": 0.4732
+      }
+    },
+    {
+      "id": "scroll-until-lunch",
+      "label": "Scroll until lunch",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.1182,
+        "y": 0.5681
+      }
+    },
+    {
+      "id": "watch-the-rain",
+      "label": "Watch the rain",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.2982,
+        "y": 0.5904
+      }
+    },
+    {
+      "id": "rewatch-a-sitcom",
+      "label": "Rewatch a sitcom",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.1108,
+        "y": 0.6296
+      }
+    },
+    {
+      "id": "reheat-last-night-s-soup",
+      "label": "Reheat last night's soup",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.3141,
+        "y": 0.6559
+      }
+    },
+    {
+      "id": "read-the-news-twice",
+      "label": "Read the news twice",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.126,
+        "y": 0.6899
+      }
+    },
+    {
+      "id": "stare-into-the-fridge",
+      "label": "Stare into the fridge",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.3116,
+        "y": 0.7247
+      }
+    },
+    {
+      "id": "nap-by-accident",
+      "label": "Nap by accident",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.1153,
+        "y": 0.7688
+      }
+    },
+    {
+      "id": "refresh-your-inbox",
+      "label": "Refresh your inbox",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.3181,
+        "y": 0.7889
+      }
+    },
+    {
+      "id": "wear-pyjamas-all-day",
+      "label": "Wear pyjamas all day",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.104,
+        "y": 0.8264
+      }
+    },
+    {
+      "id": "listen-to-the-same-song",
+      "label": "Listen to the same song",
+      "note": null,
+      "group": "where-did-the-day-go",
+      "category": null,
+      "position": {
+        "x": 0.3116,
+        "y": 0.8592
+      }
+    },
+    {
+      "id": "finish-a-jigsaw",
+      "label": "Finish a jigsaw",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.5633,
+        "y": 0.5633
+      }
+    },
+    {
+      "id": "read-a-whole-novel",
+      "label": "Read a whole novel",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.785,
+        "y": 0.5898
+      }
+    },
+    {
+      "id": "long-bath",
+      "label": "Long bath",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.5884,
+        "y": 0.6289
+      }
+    },
+    {
+      "id": "play-a-board-game",
+      "label": "Play a board game",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.7959,
+        "y": 0.6622
+      }
+    },
+    {
+      "id": "movie-marathon",
+      "label": "Movie marathon",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.5765,
+        "y": 0.6964
+      }
+    },
+    {
+      "id": "call-an-old-friend",
+      "label": "Call an old friend",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.7802,
+        "y": 0.7296
+      }
+    },
+    {
+      "id": "hot-chocolate-and-a-blanket",
+      "label": "Hot chocolate and a blanket",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.5899,
+        "y": 0.7614
+      }
+    },
+    {
+      "id": "nap-on-purpose",
+      "label": "Nap on purpose",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.7891,
+        "y": 0.7901
+      }
+    },
+    {
+      "id": "listen-to-a-full-album",
+      "label": "Listen to a full album",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.5744,
+        "y": 0.8274
+      }
+    },
+    {
+      "id": "tea-with-a-neighbour",
+      "label": "Tea with a neighbour",
+      "note": null,
+      "group": "proper-rest",
+      "category": null,
+      "position": {
+        "x": 0.7726,
+        "y": 0.8587
+      }
+    }
+  ],
+  "relationships": [],
+  "takeaways": [
+    "Each of the four quadrants holds ten ways to spend the day."
+  ]
+}

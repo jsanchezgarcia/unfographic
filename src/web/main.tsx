@@ -1,0 +1,158 @@
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { appName, exampleId, maker, tagline } from "../core/brand";
+import { prepareImage, ReadError, readImage } from "../core/client";
+import { empty } from "../core/lines";
+import { Extraction } from "../core/schema";
+import { Reader } from "../reader/Reader";
+import { ShareButtons } from "../reader/ShareButtons";
+import "./web.css";
+
+const Fixtures = import.meta.env.DEV ? lazy(() => import("./Fixtures")) : null;
+
+const visitor = document.querySelector('meta[name="visitor"]') !== null;
+
+async function fetchResult(id: string): Promise<Extraction | null> {
+  return fetch("/api/r/" + id)
+    .then(async (response) => (response.ok ? Extraction.parse(await response.json()) : null))
+    .catch(() => null);
+}
+
+function Landing() {
+  const [example, setExample] = useState<Extraction | null>(null);
+  useEffect(() => void fetchResult(exampleId).then(setExample), []);
+  return (
+    <main className="landing">
+      <header>
+        <p className="name">{appName}</p>
+        <h1>Turn a crowded infographic into a list you can search and sort</h1>
+        <p className="lede">{appName} is a Chrome extension for X. Point at a chart in your feed and it reads the small print for you, then writes a short summary.</p>
+        <p>
+          It's a side project and isn't open to everyone yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> for updates.
+        </p>
+      </header>
+      {example && (
+        <section aria-labelledby="example">
+          <h2 id="example">Try it on this chart</h2>
+          <Reader extraction={example} imageUrl={"/api/r/" + exampleId + "/image"} first="explore" />
+        </section>
+      )}
+    </main>
+  );
+}
+
+function Home({ read, error }: { read: (file: File) => void; error: string | null }) {
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const pick = (file: File | null | undefined) => file && read(file);
+
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => void pick([...(event.clipboardData?.files ?? [])].find((file) => file.type.startsWith("image/")));
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  });
+
+  return (
+    <main className="home">
+      <h1>{appName}</h1>
+      <p className="lede">{tagline}</p>
+      <button
+        className="drop"
+        data-over={over}
+        onClick={() => input.current?.click()}
+        onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(event) => { event.preventDefault(); setOver(false); void pick(event.dataTransfer.files[0]); }}
+      >
+        <strong>Drop an image here, paste one, or choose a file</strong>
+        <span>PNG, JPEG, WebP or GIF</span>
+      </button>
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(event) => { void pick(event.target.files?.[0]); event.target.value = ""; }} />
+      {error && <p className="error" role="alert">{error}</p>}
+    </main>
+  );
+}
+
+type Page = { id: string | null; extraction: Extraction; imageUrl: string; reading: boolean; finishing?: boolean };
+
+function ResultPage({ page, home }: { page: Page; home: () => void }) {
+  return (
+    <>
+      <div className="bar">
+        <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{appName}</a>
+        {page.id && <ShareButtons id={page.id} extraction={page.extraction} imageUrl={page.imageUrl} />}
+      </div>
+      <Reader extraction={page.extraction} imageUrl={page.imageUrl} reading={page.reading} finishing={page.finishing} />
+    </>
+  );
+}
+
+function App() {
+  const [path, setPath] = useState(location.pathname);
+  const [page, setPage] = useState<Page | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const current = useRef(0);
+  const id = /^\/r\/([0-9a-f]{20})$/.exec(path)?.[1] ?? null;
+
+  useEffect(() => {
+    const back = () => { current.current++; setPath(location.pathname); };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  useEffect(() => {
+    if (!id || page?.id === id) return;
+    const turn = ++current.current;
+    setMissing(false);
+    void fetchResult(id).then((extraction) => {
+      if (turn !== current.current) return;
+      if (extraction) setPage({ id, extraction, imageUrl: "/api/r/" + id + "/image", reading: false });
+      else setMissing(true);
+    });
+  }, [id]);
+
+  const open = (next: string) => {
+    history.pushState(null, "", next);
+    setPath(next);
+  };
+  const home = () => {
+    current.current++;
+    setPage(null);
+    open("/");
+  };
+  const read = async (file: File) => {
+    const turn = ++current.current;
+    const imageUrl = URL.createObjectURL(file);
+    setError(null);
+    setPage({ id: null, extraction: empty, imageUrl, reading: true });
+    try {
+      const result = await readImage(await prepareImage(file), {
+        onChange: (extraction, listed) => turn === current.current && setPage({ id: null, extraction, imageUrl, reading: !listed, finishing: listed }),
+      });
+      if (turn !== current.current) return;
+      setPage({ ...result, imageUrl, reading: false });
+      open("/r/" + result.id);
+    } catch (problem) {
+      if (turn !== current.current) return;
+      setPage(null);
+      setError(problem instanceof ReadError ? problem.message : "Something went wrong. Try again.");
+    }
+  };
+
+  if (page && page.id === id) return <ResultPage page={page} home={home} />;
+  if (id && missing)
+    return (
+      <main className="home">
+        <h1>Nothing here</h1>
+        <p className="lede">{visitor ? "This link doesn't match a chart that has been shared." : "This link doesn't match an image " + appName + " has read."}</p>
+        <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{visitor ? "What is " + appName + "?" : "Read an image"}</a>
+      </main>
+    );
+  if (id) return null;
+  if (Fixtures && path === "/fixtures") return <Suspense><Fixtures /></Suspense>;
+  if (visitor) return <Landing />;
+  return <Home read={read} error={error} />;
+}
+
+createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

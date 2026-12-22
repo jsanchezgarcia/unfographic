@@ -1,0 +1,98 @@
+import { applyPatch, empty, type Patch, type Size } from "./lines";
+import type { Extraction } from "./schema";
+
+const longEdge = 1568;
+const detailEdge = 2000;
+
+export type PreparedImage = Size & { blob: Blob; detail: Blob | null };
+
+export type ReadEvent = { id: string } | { patch: Patch } | { listed: true } | { done: true; left?: number } | { error: string; nothing?: true; usedUp?: true };
+
+export class ReadError extends Error {
+  constructor(message: string, readonly status: number | null = null, readonly detail: string | null = null) {
+    super(message);
+  }
+}
+
+export async function prepareImage(file: Blob): Promise<PreparedImage> {
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new ReadError("That file could not be opened as an image.");
+  });
+  const drawn = await draw(bitmap, longEdge);
+  const detail = Math.max(bitmap.width, bitmap.height) > longEdge * 1.1 ? await draw(bitmap, Math.min(detailEdge, Math.max(bitmap.width, bitmap.height))) : null;
+  bitmap.close();
+  return { ...drawn, detail: detail && detail.blob };
+}
+
+async function draw(bitmap: ImageBitmap, edge: number): Promise<Size & { blob: Blob }> {
+  const scale = edge / Math.max(bitmap.width, bitmap.height);
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, width, height);
+  return { blob: await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 }), width, height };
+}
+
+type ReadOptions = { service?: string; route?: string; headers?: Record<string, string>; onChange: (extraction: Extraction, listed: boolean) => void };
+
+export async function readImage({ blob, detail, width, height }: PreparedImage, { service = "", route = "/api/extract", headers, onChange }: ReadOptions): Promise<{ id: string; extraction: Extraction; left?: number }> {
+  const body = new FormData();
+  body.set("image", blob);
+  if (detail) body.set("detail", detail);
+  const response = await fetch(service + route + "?" + new URLSearchParams({ width: String(width), height: String(height) }), {
+    method: "POST",
+    headers,
+    body,
+  });
+  if (!response.ok || !response.body) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new ReadError(body.error ?? "Something went wrong. Try again.", response.status);
+  }
+
+  let extraction = empty;
+  let id = "";
+  let done = false;
+  let left: number | undefined;
+  let listed = false;
+  let buffer = "";
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (;;) {
+    const { value, done: closed } = await reader.read();
+    if (closed) break;
+    const lines = (buffer + value).split("\n");
+    buffer = lines.pop() ?? "";
+    const before = extraction;
+    const listedBefore: boolean = listed;
+    for (const line of lines) {
+      const event = JSON.parse(line) as ReadEvent;
+      if ("error" in event) throw new ReadError(event.error, event.nothing ? 422 : event.usedUp ? 403 : null);
+      if ("id" in event) id = event.id;
+      if ("patch" in event) extraction = applyPatch(extraction, event.patch);
+      if ("listed" in event) listed = true;
+      if ("done" in event) {
+        done = true;
+        left = event.left;
+      }
+    }
+    if (extraction !== before || listed !== listedBefore) onChange(extraction, listed);
+  }
+  if (!done) throw new ReadError("The connection dropped before the chart was finished. Try again.");
+  return { id, extraction, left };
+}
+
+type ShareOptions = { service?: string; headers?: Record<string, string>; post?: string | null; card?: Blob | null };
+
+export async function shareLink(id: string, { service = "", headers, post, card }: ShareOptions = {}): Promise<string> {
+  const response = await fetch(service + "/api/r/" + id + "/share" + (post ? "?" + new URLSearchParams({ post }) : ""), {
+    method: "POST",
+    headers: { ...headers, ...(card ? { "content-type": card.type } : {}) },
+    body: card,
+  }).catch(() => null);
+  if (response?.status === 401 && !service) return location.origin + "/r/" + id;
+  if (!response?.ok) throw new ReadError("The link could not be made. Try again.", response?.status ?? null);
+  return (service || location.origin) + "/r/" + id;
+}
