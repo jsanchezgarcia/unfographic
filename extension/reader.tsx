@@ -1,8 +1,9 @@
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName } from "../src/core/brand";
-import { prepareImage, type PreparedImage, ReadError, readImage } from "../src/core/client";
+import { prepareImage, type PreparedImage, ReadError, readImage, shareLink } from "../src/core/client";
 import { extract, ExtractError, nothingFound, nothingToList } from "../src/core/extract";
+import { linkDays } from "../src/core/links";
 import { freeReads, installHeader } from "../src/core/free";
 import { applyPatch, empty } from "../src/core/lines";
 import type { Extraction } from "../src/core/schema";
@@ -11,10 +12,10 @@ import { CloseButton, Top } from "../src/reader/Top";
 import { ShareButtons } from "../src/reader/ShareButtons";
 import { type OwnModel, ownModel, settings } from "./account";
 import { accessToken, endSession } from "./chatgpt";
+import { installId, linkTo, service } from "./links";
 import { keyPage } from "./openrouter";
 import "../src/web/web.css";
 
-const service = "https://skim.juansg-eng.workers.dev";
 const asked = new URLSearchParams(location.hash.slice(1));
 const imageUrl = asked.get("image") ?? "";
 const post = asked.get("post");
@@ -30,12 +31,6 @@ type KeptRead = { image: string; extraction: Extraction };
 async function keyHeader(): Promise<Record<string, string>> {
   const { key } = await settings();
   return key ? { authorization: "Bearer " + key } : {};
-}
-
-async function installId(): Promise<string> {
-  const { install = crypto.randomUUID() } = (await chrome.storage.local.get("install")) as { install?: string };
-  await chrome.storage.local.set({ install });
-  return install;
 }
 
 async function freeReadsLeft(): Promise<number | null> {
@@ -140,6 +135,8 @@ function App() {
   const [error, setError] = useState<ReadError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [left, setLeft] = useState<number | null>(null);
+  const [agreed, setAgreed] = useState(true);
+  useEffect(() => void chrome.storage.local.get("sharing").then(({ sharing }) => setAgreed(Boolean(sharing))), []);
   const opened = useRef(false);
   const failed = useRef(false);
 
@@ -201,7 +198,21 @@ function App() {
   const tools = (
     <>
       {left !== null && error?.status !== 401 && error?.status !== 403 && <span className="left">{left || "No"} free {left === 1 ? "read" : "reads"} left</span>}
-      {!reading && !finishing && !error && <ShareButtons id={id} extraction={extraction} imageUrl={imageUrl} post={post} service={service} headers={keyHeader} />}
+      {!reading && !finishing && !error && (
+        <ShareButtons
+          extraction={extraction}
+          getLink={id ? async () => shareLink(id, { extraction, imageUrl, post, service, headers: await keyHeader() }) : extraction.items.length > 0 ? () => linkTo(imageUrl, post, extraction) : undefined}
+          terms={id || agreed ? null : {
+            text: (
+              <>
+                <p>Anyone with the link can see this list, the chart and the post it came from. The list is saved on {appName}'s server, and the chart loads from X.</p>
+                <p>Links stop working after {linkDays} days. You can remove one sooner in the settings.</p>
+              </>
+            ),
+            agreed: () => { setAgreed(true); void chrome.storage.local.set({ sharing: true }); },
+          }}
+        />
+      )}
       <CloseButton onClick={close} />
     </>
   );

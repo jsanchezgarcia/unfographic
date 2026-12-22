@@ -9,7 +9,7 @@ function fakeEnv(given: Partial<Env> = {}) {
   const kept = new Map<string, unknown>();
   const start = () => new Ledger({ storage: { get: async <T,>(key: string) => structuredClone(kept.get(key)) as T | undefined, put: async (key, value) => void kept.set(key, value) } });
   let ledger = start();
-  const store = { get: vi.fn(async () => null), getWithMetadata: vi.fn(async () => ({ value: null, metadata: null })), put: vi.fn(async () => {}), list: vi.fn(async () => ({ keys: [], list_complete: true })) };
+  const store = { get: vi.fn(async () => null), getWithMetadata: vi.fn(async () => ({ value: null, metadata: null })), put: vi.fn(async () => {}), delete: vi.fn(async () => {}), list: vi.fn(async () => ({ keys: [], list_complete: true })) };
   return {
     STORE: store,
     LEDGER: { idFromName: (name: string) => name, get: () => ({ fetch: (url: string, init: { method: string; body: string }) => ledger.fetch(new Request(url, init)) }) },

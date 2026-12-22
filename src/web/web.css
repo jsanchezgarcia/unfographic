@@ -25,6 +25,11 @@ body:has(.full), body:has(.full) #root { height: 100dvh; }
 .settings .switch strong { display: block; font-weight: 650; }
 .settings .switch span { color: var(--muted); font-size: 15px; }
 .settings .switch strong { color: var(--ink); font-size: 16px; }
+.settings #sharing { padding: 20px 0; border-top: 1px solid var(--rule); }
+.settings #links { margin: 8px 0 0; padding: 0; list-style: none; }
+.settings #links li { display: flex; align-items: center; gap: 14px; padding: 6px 0; font-size: 15px; }
+.settings #links a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings #links span { flex-shrink: 0; color: var(--muted); font-size: 13px; }
 .settings #status:empty { display: none; }
 .settings #status { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--mat); }
 .settings footer { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 15px; }

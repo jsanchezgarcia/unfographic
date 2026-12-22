@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName, exampleId, maker, storeUrl, tagline } from "../core/brand";
-import { prepareImage, ReadError, readImage } from "../core/client";
+import { prepareImage, ReadError, readImage, shareLink } from "../core/client";
 import { empty } from "../core/lines";
 import { Extraction } from "../core/schema";
 import { Mark } from "../reader/Mark";
@@ -13,14 +13,18 @@ const Fixtures = import.meta.env.DEV ? lazy(() => import("./Fixtures")) : null;
 
 const visitor = document.querySelector('meta[name="visitor"]') !== null;
 
-async function fetchResult(id: string): Promise<Extraction | null> {
+async function fetchResult(id: string): Promise<{ extraction: Extraction; imageUrl: string } | null> {
   return fetch("/api/r/" + id)
-    .then(async (response) => (response.ok ? Extraction.parse(await response.json()) : null))
+    .then(async (response) => {
+      if (!response.ok) return null;
+      const body = (await response.json()) as { image?: string };
+      return { extraction: Extraction.parse(body), imageUrl: body.image ?? "/api/r/" + id + "/image" };
+    })
     .catch(() => null);
 }
 
 function Landing() {
-  const [example, setExample] = useState<Extraction | null>(null);
+  const [example, setExample] = useState<Awaited<ReturnType<typeof fetchResult>>>(null);
   useEffect(() => void fetchResult(exampleId).then(setExample), []);
   return (
     <main className="landing">
@@ -30,7 +34,7 @@ function Landing() {
       <p className="actions">
         {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>It isn't in the Chrome Web Store yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> to hear when it is.</span>}
       </p>
-      <div className="stage">{example && <Reader extraction={example} imageUrl={"/api/r/" + exampleId + "/image"} home="/" onHome={() => scrollTo(0, 0)} />}</div>
+      <div className="stage">{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
       <footer>Made by <a href={"https://x.com/" + maker}>@{maker}</a>. <a href="https://github.com/jsanchezgarcia/unfographic">Source code</a>. <a href="/privacy">Privacy policy</a>.</footer>
     </main>
   );
@@ -74,7 +78,8 @@ function ResultPage({ page, home }: { page: Page; home: () => void }) {
   return (
     <div className="full">
       <Reader extraction={page.extraction} imageUrl={page.imageUrl} reading={page.reading} finishing={page.finishing} home="/" onHome={home}>
-        {page.id && <ShareButtons id={page.id} extraction={page.extraction} imageUrl={page.imageUrl} />}
+        {page.id && visitor && <a className="report" href="/privacy#shared-links">Report</a>}
+        {page.id && <ShareButtons extraction={page.extraction} getLink={() => shareLink(page.id!, { extraction: page.extraction, imageUrl: page.imageUrl })} />}
       </Reader>
     </div>
   );
@@ -98,9 +103,9 @@ function App() {
     if (!id || page?.id === id) return;
     const turn = ++current.current;
     setMissing(false);
-    void fetchResult(id).then((extraction) => {
+    void fetchResult(id).then((result) => {
       if (turn !== current.current) return;
-      if (extraction) setPage({ id, extraction, imageUrl: "/api/r/" + id + "/image", reading: false });
+      if (result) setPage({ id, ...result, reading: false });
       else setMissing(true);
     });
   }, [id]);
@@ -138,7 +143,7 @@ function App() {
     return (
       <main className="home">
         <h1>Nothing here</h1>
-        <p className="lede">{visitor ? "This link doesn't match a chart that has been shared." : "This link doesn't match an image " + appName + " has read."}</p>
+        <p className="lede">{visitor ? "This link doesn't match a shared chart. It may have expired or been removed." : "This link doesn't match an image " + appName + " has read."}</p>
         <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{visitor ? "What is " + appName + "?" : "Read an image"}</a>
       </main>
     );

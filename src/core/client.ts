@@ -1,3 +1,4 @@
+import { drawCard } from "./card";
 import { applyPatch, empty, type Patch, type Size } from "./lines";
 import type { Extraction } from "./schema";
 
@@ -84,9 +85,10 @@ export async function readImage({ blob, detail, width, height }: PreparedImage, 
   return { id, extraction, left };
 }
 
-type ShareOptions = { service?: string; headers?: Record<string, string>; post?: string | null; card?: Blob | null };
+type ShareOptions = { extraction: Extraction; imageUrl: string; service?: string; headers?: Record<string, string>; post?: string | null };
 
-export async function shareLink(id: string, { service = "", headers, post, card }: ShareOptions = {}): Promise<string> {
+export async function shareLink(id: string, { extraction, imageUrl, service = "", headers, post }: ShareOptions): Promise<string> {
+  const card = await fetch(imageUrl).then((response) => response.blob()).then((picture) => drawCard(extraction, picture)).catch(() => null);
   const response = await fetch(service + "/api/r/" + id + "/share" + (post ? "?" + new URLSearchParams({ post }) : ""), {
     method: "POST",
     headers: { ...headers, ...(card ? { "content-type": card.type } : {}) },

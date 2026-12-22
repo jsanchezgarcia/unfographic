@@ -12,6 +12,7 @@ function fakeEnv() {
         return { value: (entry?.value as ArrayBuffer | undefined) ?? null, metadata: entry ? { contentType: entry.contentType } : null };
       },
       put: async (key: string, value: string | ArrayBuffer, options?: { metadata?: { contentType: string } }) => void values.set(key, { value, contentType: options?.metadata?.contentType, metadata: options?.metadata }),
+      delete: async (key: string) => void values.delete(key),
       list: async ({ prefix }: { prefix: string }) => ({ keys: [...values].filter(([name]) => name.startsWith(prefix)).map(([name, { metadata }]) => ({ name, metadata: metadata as never })), list_complete: true }),
     },
     MODEL: "test-model",

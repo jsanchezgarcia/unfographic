@@ -8,6 +8,17 @@
 .top .left { margin-right: 4px; color: var(--muted); font-size: 13px; }
 .share { display: flex; align-items: center; gap: 8px; }
 .share [role="alert"] { color: var(--danger); font-size: 13px; }
+.top .report { margin-right: 4px; color: var(--muted); font-size: 13px; }
+@media (max-width: 560px) {
+  .top:has(.report) { flex-wrap: wrap; }
+  .top .tools:has(.report) { width: 100%; }
+  .top .report { margin-right: auto; }
+}
+.ask { width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--ink); }
+.ask::backdrop { background: rgb(0 0 0 / 0.5); }
+.ask h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; }
+.ask p { margin: 0 0 10px; font-size: 15px; }
+.ask .actions { margin: 20px 0 0; }
 
 .reader { container: reader / inline-size; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; background: var(--paper); color: var(--ink); }
 .reader .body { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 12fr); min-height: 0; }

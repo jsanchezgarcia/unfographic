@@ -1,4 +1,4 @@
-import { appName, exampleId, tagline } from "../src/core/brand";
+import { appName, tagline } from "../src/core/brand";
 import { base64 } from "../src/core/base64";
 import { Budget } from "../src/core/budget";
 import { chartQuestion } from "../src/core/chart-check";
@@ -7,6 +7,7 @@ import { extract, ExtractError, nothingFound, nothingToList } from "../src/core/
 import { freeReads, freeReadsUsedUp, installHeader } from "../src/core/free";
 import { postPattern } from "../src/core/post";
 import type { Extraction } from "../src/core/schema";
+import { createLink, deleteLink, linkOf } from "./links";
 import { askLedger, renewEvery, type Claim, type LedgerNamespace, type Outcome } from "./ledger";
 
 export { Ledger } from "./ledger";
@@ -18,6 +19,7 @@ type Env = {
     get(key: string): Promise<string | null>;
     getWithMetadata(key: string, type: "arrayBuffer"): Promise<{ value: ArrayBuffer | null; metadata: { contentType?: string } | null }>;
     put(key: string, value: string | ArrayBuffer, options?: { metadata?: { contentType: string } & Partial<SavedChart>; expirationTtl?: number }): Promise<void>;
+    delete(key: string): Promise<void>;
     list(options: { prefix: string; cursor?: string }): Promise<{ keys: Array<{ name: string; metadata?: SavedChart }>; list_complete: boolean; cursor?: string }>;
   };
   LEDGER: LedgerNamespace;
@@ -31,6 +33,7 @@ type Env = {
   FREE_MODEL_API_KEY?: string;
   DAILY_FREE_LIMIT?: string;
   FREE_DOLLAR_LIMIT?: string;
+  DAILY_LINK_LIMIT?: string;
   ACCESS_KEY?: string;
   PUBLIC?: string;
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -73,7 +76,7 @@ function eventStream(run: (send: (event: ReadEvent) => void) => Promise<void>, c
   return new Response(body, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
 }
 
-const openFiles = ["/robots.txt", "/favicon.svg", "/privacy"];
+const openFiles = ["/robots.txt", "/favicon.svg", "/privacy", "/preview.jpg"];
 
 const limitReached = appName + " has read as many new images as it can today. Try again tomorrow.";
 
@@ -309,6 +312,7 @@ async function postOf(env: Env, id: string): Promise<string | null> {
 }
 
 async function shareResult(request: Request, env: Env, id: string): Promise<Response> {
+  if (await linkOf(env, id)) return json({ shared: true });
   const known = await env.STORE.get(id);
   if (!known || known === "none" || (JSON.parse(known) as Stored).nothing) return json({ error: "Not found." }, 404);
   const post = new URL(request.url).searchParams.get("post");
@@ -325,17 +329,18 @@ async function shareResult(request: Request, env: Env, id: string): Promise<Resp
 const escaped = (text: string) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 async function previewTags(env: Env, origin: string, id: string | null): Promise<string> {
-  const stored = id && (await env.STORE.get(id));
-  const result = stored && stored !== "none" ? (JSON.parse(stored) as Stored) : null;
+  const link = id && (await linkOf(env, id));
+  const stored = id && !link && (await env.STORE.get(id));
+  const result = link ? link.extraction : stored && stored !== "none" ? (JSON.parse(stored) as Stored) : null;
   const title = result ? result.title || "Untitled chart" : appName;
   const count = result?.items?.length;
   const description = count ? `${count} items from this chart, as a list you can search and sort.` : tagline;
-  const shown = id ?? exampleId;
-  const image = `${origin}/api/r/${shown}/${(await env.STORE.getWithMetadata(cardKey(shown), "arrayBuffer")).value ? "card" : "image"}`;
-  const tags = { "og:type": "website", "og:site_name": appName, "og:url": origin + (id ? "/r/" + id : "/"), "og:title": title, "og:description": description, "og:image": image, "og:image:alt": result ? "Preview of the chart and its list" : "A chart next to the list made from it" };
+  const image = link ? link.image : id ? `${origin}/api/r/${id}/${(await env.STORE.getWithMetadata(cardKey(id), "arrayBuffer")).value ? "card" : "image"}` : origin + "/preview.jpg";
+  const tags = { "og:type": "website", "og:site_name": appName, "og:url": origin + (id ? "/r/" + id : "/"), "og:title": title, "og:description": description, "og:image": image, "og:image:alt": link ? "The original chart" : result ? "Preview of the chart and its list" : "A chart next to the list made from it" };
   return [
     `<title>${escaped(result ? title + " · " + appName : appName)}</title>`,
     `<meta name="description" content="${escaped(description)}" />`,
+    ...(link ? ['<meta name="robots" content="noindex" />'] : []),
     '<meta name="twitter:card" content="summary_large_image" />',
     ...Object.entries(tags).map(([name, content]) => `<meta property="${name}" content="${escaped(content)}" />`),
   ].join("\n    ");
@@ -380,12 +385,15 @@ export default {
     const { pathname } = new URL(request.url);
     const result = /^\/(?:api\/)?r\/([0-9a-f]{20})(\/image|\/card|\/share)?$/.exec(pathname);
     const reading = request.method === "GET" || request.method === "HEAD";
-    const shared = reading && !!result && result[2] !== "/share" && (await env.STORE.get(sharedKey(result[1]!))) !== null;
+    const shared = reading && !!result && result[2] !== "/share" && ((await linkOf(env, result[1]!)) !== null || (await env.STORE.get(sharedKey(result[1]!))) !== null);
     const open = reading && (pathname.startsWith("/assets/") || openFiles.includes(pathname) || shared);
     const pageId = /^\/r\/([0-9a-f]{20})$/.exec(pathname)?.[1] ?? null;
     let visitor = false;
     if (!env.ACCESS_KEY && env.PUBLIC !== "yes") return json({ error: "Set the ACCESS_KEY secret, or PUBLIC to yes, before using this deployment." }, 503);
     if (pathname === "/api/free" && request.method === "POST") return freeRead(request, env, context);
+    if (pathname === "/api/links" && request.method === "POST") return createLink(request, env, await networkOf(request.headers.get("cf-connecting-ip") ?? "", env.FREE_MODEL_API_KEY ?? env.ACCESS_KEY ?? appName));
+    const linkId = /^\/api\/links\/([0-9a-f]{20})$/.exec(pathname)?.[1];
+    if (linkId && request.method === "DELETE") return deleteLink(request, env, linkId, Boolean(env.ACCESS_KEY) && (await refuse(request, env.ACCESS_KEY!)) === null);
     if (env.ACCESS_KEY) {
       const entry = await admit(request, env.ACCESS_KEY);
       if (entry) return entry;
@@ -405,6 +413,8 @@ export default {
     if (match && reading) {
       const id = match[1]!;
       if (match[2]) return imageResponse(env, match[2] === "/card" ? cardKey(id) : "image:" + id);
+      const link = await linkOf(env, id);
+      if (link) return json({ ...link.extraction, post: link.post, image: link.image });
       const known = await env.STORE.get(id);
       const stored = known && known !== "none" ? (JSON.parse(known) as Stored) : null;
       return stored && !stored.nothing ? json({ ...stored, post: await postOf(env, id) }) : json({ error: "Not found." }, 404);
