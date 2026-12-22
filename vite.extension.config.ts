@@ -1,12 +1,12 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root: "extension",
   base: "./",
   plugins: [react()],
   build: {
-    outDir: "../dist-extension",
+    outDir: mode === "store" ? "../dist-store" : "../dist-extension",
     emptyOutDir: true,
     modulePreload: false,
     rollupOptions: {
@@ -14,4 +14,4 @@ export default defineConfig({
       output: { entryFileNames: (chunk) => (["content", "background"].includes(chunk.name) ? chunk.name + ".js" : "assets/[name]-[hash].js") },
     },
   },
-});
+}));
