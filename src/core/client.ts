@@ -17,7 +17,7 @@ export class ReadError extends Error {
 
 export async function prepareImage(file: Blob): Promise<PreparedImage> {
   const bitmap = await createImageBitmap(file).catch(() => {
-    throw new ReadError("That file could not be opened as an image.");
+    throw new ReadError("That file couldn't be opened as an image.");
   });
   const drawn = await draw(bitmap, longEdge);
   const detail = Math.max(bitmap.width, bitmap.height) > longEdge * 1.1 ? await draw(bitmap, Math.min(detailEdge, Math.max(bitmap.width, bitmap.height))) : null;
@@ -95,6 +95,6 @@ export async function shareLink(id: string, { extraction, imageUrl, service = ""
     body: card,
   }).catch(() => null);
   if (response?.status === 401 && !service) return location.origin + "/r/" + id;
-  if (!response?.ok) throw new ReadError("The link could not be made. Try again.", response?.status ?? null);
+  if (!response?.ok) throw new ReadError("The link couldn't be made. Try again.", response?.status ?? null);
   return (service || location.origin) + "/r/" + id;
 }

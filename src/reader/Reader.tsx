@@ -101,7 +101,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
     : [];
   const columnSorts = axisSorts.length > 0 ? [] : columns.flatMap((column, index): Array<[string, string, Sort]> => {
     if (items.filter((item) => column.value(item) !== null).length < 2) return [];
-    return [["high-" + index, column.name + ", highest first", { column: index, from: "high" }], ["low-" + index, column.name + ", lowest first", { column: index, from: "low" }]];
+    return [["high-" + index, "Highest " + column.name, { column: index, from: "high" }], ["low-" + index, "Lowest " + column.name, { column: index, from: "low" }]];
   });
   const sorts = [...axisSorts, ...columnSorts];
   const highlights = axisSorts.length > 0 ? axisSorts : columnSorts.slice(0, 2);
@@ -172,7 +172,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
             <div className="controls">
               <input className="field" type="search" placeholder="Search" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
               {sorts.length > 0 && (
-                <select className="field" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
+                <select className="field sort" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
                   <option value="listed">{headed ? "Sort by section" : "In chart order"}</option>
                   {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
                 </select>
@@ -211,20 +211,20 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                     needle={needle}
                   />
                 )}
-                {columns.some((column) => column.estimated) && <p className="foot">Values marked ~ are read off the chart's axes, so they are approximate.{unsure && " A ? marks items packed too closely to be sure of."}</p>}
+                {columns.some((column) => column.estimated) && <p className="foot">Values marked ~ are estimates from the chart's axes.{unsure && " A ? means nearby items may be mixed up."}</p>}
               </>
             )}
 
             {shown === "summary" && (
               <div className="summary">
-                {extraction.takeaways.length === 0 && <p className="foot">{reading || finishing ? "Writing the summary…" : "There is no summary for this chart."}</p>}
+                {extraction.takeaways.length === 0 && <p className="foot">{reading || finishing ? "Writing the summary…" : "This chart has no summary."}</p>}
                 {extraction.takeaways.map((text, index) => <p key={index}>{text}</p>)}
                 {!!extraction.stats?.length && (
                   <dl className="stats">{extraction.stats.map(({ value, label }) => <div key={value + label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
                 )}
                 {highlights.map(([key, title, sorting]) => (
                   <section key={key}>
-                    <h3>{title}</h3>
+                    <h3>{title}</h3> {items.length > 5 && <span className="top-few">Top 5</span>}
                     <Rows items={inOrder(sorting).slice(0, 5)} rankOf={(item) => inOrder(sorting).indexOf(item) + 1} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
                   </section>
                 ))}

@@ -143,7 +143,7 @@ async function createResult(request: Request, env: Env, context: Context): Promi
       send({ done: true });
     } catch (error) {
       console.error(error instanceof ExtractError ? error.message : error);
-      send({ error: "The image could not be read. Try again." });
+      send({ error: "The image couldn't be read. Try again." });
     } finally {
       clearInterval(renewal);
       await askLedger<boolean>(env.LEDGER, { ask: "finish", image: id, result });
@@ -162,7 +162,7 @@ async function createResult(request: Request, env: Env, context: Context): Promi
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    send({ error: "The image could not be read. Try again." });
+    send({ error: "The image couldn't be read. Try again." });
   }, context);
 }
 
@@ -220,7 +220,7 @@ async function freeRead(request: Request, env: Env, context: Context): Promise<R
     } catch (error) {
       const spent = error instanceof ExtractError && keySpent(error);
       console.error("A free read failed" + (error instanceof ExtractError && error.status ? " with status " + error.status : "") + ".");
-      failure = spent ? { error: freeReadsUsedUp, usedUp: true } : { error: "The image could not be read. Try again." };
+      failure = spent ? { error: freeReadsUsedUp, usedUp: true } : { error: "The image couldn't be read. Try again." };
     }
     const used = await askLedger<number>(env.LEDGER, { ask: "finish-free", read, person, refund: freeReadDollars - budget.close(), worked: !failure });
     send(failure ?? { done: true, left: Math.max(0, freeReads - used) });
@@ -272,7 +272,7 @@ async function checkForChart(request: Request, env: Env): Promise<Response> {
     return json({ chart: likelihood >= chartThreshold });
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    return json({ error: "The image could not be checked." }, 502);
+    return json({ error: "The image couldn't be checked." }, 502);
   }
 }
 

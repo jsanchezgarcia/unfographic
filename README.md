@@ -1,8 +1,8 @@
 # Unfographic
 
-A Chrome extension that turns a crowded infographic on X into a list you can search, sort and filter. Point at a chart, click the button, and read what is on it without zooming in.
+A Chrome extension that turns a crowded infographic on X into a list you can search, sort and filter.
 
-You can see a worked example at https://skim.juansg-eng.workers.dev.
+Try an example at https://skim.juansg-eng.workers.dev.
 
 ## Install
 
@@ -13,25 +13,25 @@ pnpm install
 pnpm build:extension
 ```
 
-Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `dist-extension` folder. You get five free reads while the shared budget lasts. To keep going, open the extension's options and connect an account.
+Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `dist-extension` folder. You get five free reads while the shared budget lasts. To read more, connect an account in the extension's settings.
 
 | Account | What it costs you | Speed |
 | --- | --- | --- |
 | OpenRouter | Usually under a cent a chart. You choose a spending cap when you connect. | Fastest |
-| ChatGPT | Counts towards your paid plan's limits. | Slower |
+| ChatGPT | Counts toward your paid plan's limits. | Slower |
 
 ## Where your images go
 
 - **Connected account:** your browser sends images straight to OpenRouter or OpenAI. The last 50 results are kept in your browser.
-- **Read charts as I scroll:** when this is on, large images on X are sent to that account as you scroll, to find the charts and read them before you click. When it is off, nothing is sent until you click. It is on by default with OpenRouter and off with ChatGPT.
-- **No account:** nothing is sent until you click. A click uses a free read when they are available. The image goes through Unfographic's server, which does not store it.
+- **Read charts as I scroll:** when this is on, large images on X are sent to that account as you scroll, to find the charts and read them before you click. It starts on with OpenRouter and off with ChatGPT.
+- **No account:** nothing is sent until you click. Each click uses a free read. The image goes through Unfographic's server, which does not store it.
 - **Access key:** for people who run their own server. Images go to that server, which stores results and a copy of every chart it sees.
 
 Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://skim.juansg-eng.workers.dev/privacy.
 
 ## Shared links
 
-"Copy link" saves the list, the address of the image on X and the post's address on Unfographic's server, and anyone with the link can open them. The image is not copied. Links last 90 days and can be removed in the extension's settings.
+"Copy link" saves the list, the summary, and the addresses of the image and its post on Unfographic's server. Anyone with the link can see them. The image is not copied. Links last 90 days, and you can remove them sooner in the extension's settings.
 
 ## What it gets wrong
 
@@ -75,7 +75,7 @@ The image is scaled so its longer edge is 1568 px. Five model calls start at onc
 | Scales | The numbers printed along each axis and where they sit |
 | Arrows | Arrows between items, if the chart has any |
 
-When every item has arrived, two more calls improve the result, one after the other. If both axes have printed numbers, the model looks at the image again with its own list of positions and corrects the ones that sit on the wrong marker. Points still too close together to be sure of are marked with a ?. Then, if there are values or axis positions to compare, it rewrites the summary from the list, with the highest and lowest items worked out in code.
+When every item has arrived, up to three more calls improve the result, one after another. If both axes have printed numbers, the model looks at the image again with its own list of positions and corrects the ones that sit on the wrong marker. Points still too close together to be sure of are marked with a ?. Then, if there are values or axis positions to compare, it rewrites the summary from the list, with the highest and lowest items worked out in code. A last call checks each sentence against the list and corrects it.
 
 On a server, the response is a stream of JSON lines: `{id}`, any number of `{patch}`, `{listed}` when every item has arrived, then `{done}` or `{error}`. If the reader closes early, the Worker keeps going for up to 30 seconds and stores the result if it finishes in time. A second request for an image that is being read waits for the first one instead of paying again. If the item lines cannot be used, or come back as headings with no items under them, it asks once more for the items as JSON, which is slower and does not stream.
 
@@ -102,7 +102,7 @@ pnpm deploy
 
 Visitors without the key see a page that explains the project, with one worked example (`exampleId` in `src/core/brand.ts`), and any result that has been shared. Every other page and API route answers 401 until the browser opens any URL once with `?key=<the key>`, which stores it in a cookie. API clients can send `Authorization: Bearer <the key>` instead. To make a deployment public, delete the secret and set the variable `PUBLIC` to `yes`. That lets anyone spend the model key, up to the daily limits, and see the saved charts.
 
-The extension's server address is set in `extension/background.ts`, `extension/reader.tsx` and `extension/public/manifest.json`. The project was first called Skim, and the Worker and its address still use that name.
+The extension's server address is set in `extension/links.ts`, `extension/background.ts`, `extension/welcome.tsx`, `extension/options.html` and `extension/public/manifest.json`. The project was first called Skim, and the Worker and its address still use that name.
 
 ### Free reads
 
@@ -132,6 +132,6 @@ The Worker does not store or log these images or results. Addresses are stored o
 curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/links/<the id in the link>
 ```
 
-## Licence
+## License
 
 MIT
