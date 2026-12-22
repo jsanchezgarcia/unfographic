@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { extract } from "./extract";
 import { empty } from "./lines";
 import type { Extraction } from "./schema";
 import { summaryCheckPrompt, summaryPrompt } from "./summary";
@@ -25,5 +26,34 @@ describe("summary prompts", () => {
     for (const row of rows.slice(rows.findIndex((line) => line.startsWith("Columns:")))) expect(check).toContain(row);
     expect(check.endsWith("First.\nSecond.")).toBe(true);
     expect(summaryCheckPrompt(empty, ["First."])).toBeNull();
+  });
+});
+
+describe("a checked summary", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const read = async (check: string | null) => {
+    vi.stubGlobal("fetch", async (_: string, { body }: { body: string }) => {
+      const { content } = (JSON.parse(body) as { messages: Array<{ content: string | Array<{ text: string }> }> }).messages[0]!;
+      const prompt = typeof content === "string" ? content : content[0]!.text;
+      if (prompt.includes("Summary to check:") && check === null) return new Response("Busy.", { status: 503 });
+      const reply = prompt.includes("Summary to check:") ? check
+        : prompt.includes("Write its summary") ? "Wrong.\nRight.\nAlso wrong."
+        : prompt.startsWith("Describe") ? JSON.stringify({ kind: "list", title: "T", subtitle: null, source: null, plot: null, quadrants: null, stats: [], takeaways: [], axes: null })
+        : prompt.startsWith("You convert") ? [1, 2, 3, 4, 5].map((index) => `Item ${index} | ${index}% |  | ${index * 100} | 100`).join("\n")
+        : "none";
+      return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: reply }, finish_reason: "stop" }] })}\n`);
+    });
+    const shown: string[][] = [];
+    const { extraction } = await extract({ image: new Uint8Array(), mime: "image/png", size: { width: 1000, height: 1000 }, model: "m", baseUrl: "https://model.test", apiKey: "k", quiet: true, onPatch: ({ summary }) => summary && shown.push(summary) });
+    return { shown, takeaways: extraction.takeaways };
+  };
+
+  it("shows the draft, then replaces it, even with one sentence", async () => {
+    expect(await read("Right.")).toEqual({ shown: [["Wrong.", "Right.", "Also wrong."], ["Right."]], takeaways: ["Right."] });
+  });
+
+  it("keeps the draft when the check fails", async () => {
+    expect((await read(null)).takeaways).toEqual(["Wrong.", "Right.", "Also wrong."]);
   });
 });

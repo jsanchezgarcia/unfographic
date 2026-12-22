@@ -7,7 +7,7 @@ import { extract, ExtractError, nothingFound, nothingToList } from "../src/core/
 import { freeReads, freeReadsUsedUp, installHeader } from "../src/core/free";
 import { postPattern } from "../src/core/post";
 import type { Extraction } from "../src/core/schema";
-import { createLink, deleteLink, linkOf } from "./links";
+import { createLink, deleteLink, type Link, linkOf } from "./links";
 import { askLedger, renewEvery, type Claim, type LedgerNamespace, type Outcome } from "./ledger";
 
 export { Ledger } from "./ledger";
@@ -328,8 +328,7 @@ async function shareResult(request: Request, env: Env, id: string): Promise<Resp
 
 const escaped = (text: string) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
-async function previewTags(env: Env, origin: string, id: string | null): Promise<string> {
-  const link = id && (await linkOf(env, id));
+async function previewTags(env: Env, origin: string, id: string | null, link: Link | null): Promise<string> {
   const stored = id && !link && (await env.STORE.get(id));
   const result = link ? link.extraction : stored && stored !== "none" ? (JSON.parse(stored) as Stored) : null;
   const title = result ? result.title || "Untitled chart" : appName;
@@ -346,10 +345,10 @@ async function previewTags(env: Env, origin: string, id: string | null): Promise
   ].join("\n    ");
 }
 
-async function page(request: Request, env: Env, { visitor, status = 200, id = null }: { visitor: boolean; status?: number; id?: string | null }): Promise<Response> {
+async function page(request: Request, env: Env, { visitor, status = 200, id = null, link = null }: { visitor: boolean; status?: number; id?: string | null; link?: Link | null }): Promise<Response> {
   const { origin } = new URL(request.url);
   const asset = await env.ASSETS!.fetch(new Request(origin + "/"));
-  const tags = (await previewTags(env, origin, id)) + (visitor ? '\n    <meta name="visitor" content="yes" />' : "");
+  const tags = (await previewTags(env, origin, id, link)) + (visitor ? '\n    <meta name="visitor" content="yes" />' : "");
   const html = (await asset.text()).replace(/<title>.*?<\/title>/, () => tags);
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
@@ -385,7 +384,8 @@ export default {
     const { pathname } = new URL(request.url);
     const result = /^\/(?:api\/)?r\/([0-9a-f]{20})(\/image|\/card|\/share)?$/.exec(pathname);
     const reading = request.method === "GET" || request.method === "HEAD";
-    const shared = reading && !!result && result[2] !== "/share" && ((await linkOf(env, result[1]!)) !== null || (await env.STORE.get(sharedKey(result[1]!))) !== null);
+    const link = reading && result ? await linkOf(env, result[1]!) : null;
+    const shared = reading && !!result && result[2] !== "/share" && (link !== null || (await env.STORE.get(sharedKey(result[1]!))) !== null);
     const open = reading && (pathname.startsWith("/assets/") || openFiles.includes(pathname) || shared);
     const pageId = /^\/r\/([0-9a-f]{20})$/.exec(pathname)?.[1] ?? null;
     let visitor = false;
@@ -413,13 +413,12 @@ export default {
     if (match && reading) {
       const id = match[1]!;
       if (match[2]) return imageResponse(env, match[2] === "/card" ? cardKey(id) : "image:" + id);
-      const link = await linkOf(env, id);
       if (link) return json({ ...link.extraction, post: link.post, image: link.image });
       const known = await env.STORE.get(id);
       const stored = known && known !== "none" ? (JSON.parse(known) as Stored) : null;
       return stored && !stored.nothing ? json({ ...stored, post: await postOf(env, id) }) : json({ error: "Not found." }, 404);
     }
-    if (env.ASSETS && reading && (pathname === "/" || pageId)) return page(request, env, { visitor, id: pageId });
+    if (env.ASSETS && reading && (pathname === "/" || pageId)) return page(request, env, { visitor, id: pageId, link });
     if (env.ASSETS && !pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     return json({ error: "Not found." }, 404);
   },

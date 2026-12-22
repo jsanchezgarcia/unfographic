@@ -126,7 +126,7 @@ The Worker does not store or log these images or results. Addresses are stored o
 
 ### Shared links
 
-`POST /api/links` is open to anyone, so that people without the access key can share. It accepts only lists whose image is on `pbs.twimg.com/media`, up to 256 KB each. The limits are 20 links a day per installed extension, 40 per network and `DAILY_LINK_LIMIT` for everyone; without that variable it makes none. The server's owner can remove any link:
+`POST /api/links` is open to anyone, so that people without the access key can share. It accepts only lists whose image is on `pbs.twimg.com/media`, up to 48 KB each. The limits are 20 links a day per installed extension, 40 per network and `DAILY_LINK_LIMIT` for everyone; without that variable it makes none. The server's owner can remove any link:
 
 ```sh
 curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/links/<the id in the link>

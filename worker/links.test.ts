@@ -8,6 +8,7 @@ const site = "https://unfographic.test";
 const secret = "11111111-1111-4111-8111-111111111111";
 const image = "https://pbs.twimg.com/media/HaE6a7QaIAAMXsw?format=jpg&name=large";
 const extraction = { ...empty, kind: "list" as const, title: "Places <b>", items: ["Dog park", "Bus stop"].map((label, index) => ({ id: "i" + index, label, position: null })) };
+const secretOf = (number: number) => "22222222-2222-4222-8222-" + String(number).padStart(12, "0");
 const request = { image, post: "https://x.com/someone/status/123", secret, extraction };
 
 function fakeEnv(given: Partial<Env> = {}) {
@@ -35,7 +36,7 @@ const person = (number: number) => "00000000-0000-4000-8000-" + String(number).p
 type Sender = { who?: number; address?: string; body?: unknown; headers?: Record<string, string> };
 const share = (env: Env, { who = 1, address = "203.0.113." + who, body = request, headers = {} }: Sender = {}) =>
   call(env, "/api/links", { method: "POST", headers: { "content-type": "application/json", "x-unfographic-install": person(who), "cf-connecting-ip": address, ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
-const made = async (env: Env) => ((await (await share(env)).json()) as { id: string }).id;
+const made = async (env: Env, secret = request.secret) => ((await (await share(env, { body: { ...request, secret } })).json()) as { id: string }).id;
 
 describe("shared links", () => {
   it("opens a list to anyone, for 90 days, without its secret", async () => {
@@ -58,9 +59,18 @@ describe("shared links", () => {
     expect(html).not.toContain("<b>");
   });
 
+  it("makes one link when a request is repeated", async () => {
+    const { env, values, kept } = fakeEnv();
+    const first = await made(env);
+    const counted = JSON.stringify([...kept]);
+    expect(await made(env)).toBe(first);
+    expect(values.size).toBe(1);
+    expect(JSON.stringify([...kept])).toBe(counted);
+  });
+
   it("is removed only by its secret or the owner's key", async () => {
     const { env } = fakeEnv();
-    const [first, second] = [await made(env), await made(env)];
+    const [first, second] = [await made(env), await made(env, secretOf(2))];
     const remove = async (id: string, headers: Record<string, string> = {}) => (await call(env, "/api/links/" + id, { method: "DELETE", headers })).status;
     expect(await remove(first)).toBe(403);
     expect(await remove(first, { "x-unfographic-link": person(1) })).toBe(403);
@@ -83,7 +93,7 @@ describe("shared links", () => {
     ["a server that has not set a limit", { DAILY_LINK_LIMIT: undefined }, (index: number) => ({ who: index }), 0],
   ])("holds the daily limit for %s", async (_name, given, who, allowed) => {
     const { env, values, kept } = fakeEnv(given);
-    const statuses = await Promise.all(Array.from({ length: 60 }, async (_, index) => (await share(env, who(index + 1))).status));
+    const statuses = await Promise.all(Array.from({ length: 60 }, async (_, index) => (await share(env, { ...who(index + 1), body: { ...request, secret: secretOf(index) } })).status));
     expect(statuses.filter((status) => status === 200)).toHaveLength(allowed);
     expect(statuses.filter((status) => status === 429)).toHaveLength(60 - allowed);
     expect(values.size).toBe(allowed);
@@ -96,7 +106,8 @@ describe("shared links", () => {
     ["an empty list", { ...request, extraction: { ...extraction, items: [] } }, 400],
     ["something else", { hello: 1 }, 400],
     ["broken JSON", "{", 400],
-    ["a list that is too long", { ...request, extraction: { ...extraction, title: "a".repeat(300_000) } }, 413],
+    ["a list that is too long", { ...request, extraction: { ...extraction, title: "a".repeat(50_000) } }, 413],
+    ["a list that is too long in bytes", { ...request, extraction: { ...extraction, title: "\u56fe".repeat(17_000) } }, 413],
   ])("turns away %s without counting it", async (_name, body, status) => {
     const { env, values, kept } = fakeEnv();
     expect((await share(env, { body })).status).toBe(status);

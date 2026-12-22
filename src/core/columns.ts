@@ -55,7 +55,7 @@ function scaleColumns({ scales, items }: Extraction): Column[] {
     const scale = scales?.[axis];
     const reading = scale && readingFor(scale);
     if (!scale || !reading) return [];
-    const needed = scale.plain ? 0 : Math.max(0, Math.ceil(1 - Math.log10(reading.step)));
+    const needed = scale.plain ? 0 : Math.min(20, Math.max(0, Math.ceil(1 - Math.log10(reading.step))));
     const digits = needed === 1 && /[$\u20ac\u00a3]/.test(scale.prefix) ? 2 : needed;
     const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: scale.plain !== true });
     const value = (item: Item) => (item.position ? reading.read(item.position[axis]) : null);

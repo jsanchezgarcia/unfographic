@@ -376,15 +376,15 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
   const writeSummary = async () => {
     const prompt = summaryPrompt(extraction);
     if (!prompt) return null;
-    const write = async (prompt: string) => {
+    const write = async (prompt: string, fewest: number) => {
       const { content, usage } = await ask({ ...options, prompt, effort: "low" });
       const summary = content.split("\n").map((line) => line.replace(/^[-*\u2022]\s+/, "").trim()).filter(Boolean);
-      const usable = summary.length >= 2 && summary.length <= 6;
+      const usable = summary.length >= fewest && summary.length <= 6;
       if (usable) add({ summary });
       return { summary: usable ? summary : null, usage };
     };
-    const draft = await write(prompt);
-    const checked = draft.summary && (await optional(write(summaryCheckPrompt(extraction, draft.summary)!)));
+    const draft = await write(prompt, 2);
+    const checked = draft.summary && (await optional(write(summaryCheckPrompt(extraction, draft.summary)!, 1)));
     return [draft.usage, ...(checked ? [checked.usage] : [])];
   };
 

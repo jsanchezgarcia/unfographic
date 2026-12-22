@@ -25,7 +25,7 @@ function magnitudeOf(word: string, currency: boolean): number | null {
 
 export function figureIn(text: string): Figure | null {
   if (/^\W*free\W*$/i.test(text)) return { value: 0, currency: "", magnitude: 1, unit: "", grouped: false, ambiguous: false, suffix: "", rest: "" };
-  const match = figurePattern.exec(text.trim());
+  const match = text.length > 300 ? null : figurePattern.exec(text.trim().replace(/\s+/g, " "));
   if (!match) return null;
   const read = amount(match[4]!);
   const suffix = match[5]!.replace(/[▲▼△▽↑↓]/g, "").replace(/^(st|nd|rd|th)\b/, "").trimEnd();

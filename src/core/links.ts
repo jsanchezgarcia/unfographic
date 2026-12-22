@@ -6,7 +6,7 @@ import { Extraction } from "./schema";
 export const linkDays = 90;
 export const linksPerPerson = 20;
 export const linksPerNetwork = 40;
-export const mostLinkBytes = 256 * 1024;
+export const mostLinkBytes = 48 * 1024;
 export const linkSecretHeader = "x-unfographic-link";
 
 export function imageOnX(given: string): string | null {
@@ -14,6 +14,11 @@ export function imageOnX(given: string): string | null {
   const [, id, ending] = /^\/media\/([\w-]{5,40})(?:\.(jpg|png|webp))?$/.exec(url?.pathname ?? "") ?? [];
   const format = ending ?? url?.searchParams.get("format") ?? "";
   return url?.origin === "https://pbs.twimg.com" && id && ["jpg", "png", "webp"].includes(format) ? `https://pbs.twimg.com/media/${id}?format=${format}&name=large` : null;
+}
+
+export async function linkIdOf(secret: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)));
+  return [...digest.slice(0, 10)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export const LinkRequest = z.object({
@@ -24,11 +29,10 @@ export const LinkRequest = z.object({
 });
 export type LinkRequest = z.input<typeof LinkRequest>;
 
-export async function makeLink(service: string, headers: Record<string, string>, request: LinkRequest): Promise<string> {
+export async function makeLink(service: string, headers: Record<string, string>, request: LinkRequest): Promise<void> {
   const response = await fetch(service + "/api/links", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(request) }).catch(() => null);
-  const body = (await response?.json().catch(() => null)) as { id?: string; error?: string } | null;
-  if (!response?.ok || !body?.id) throw new ReadError(body?.error ?? "The link could not be made. Try again.", response?.status ?? null);
-  return body.id;
+  const body = (await response?.json().catch(() => null)) as { error?: string } | null;
+  if (!response?.ok) throw new ReadError(body?.error ?? "The link could not be made. Try again.", response?.status ?? null);
 }
 
 export async function removeLink(service: string, id: string, secret: string): Promise<boolean> {
