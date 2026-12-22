@@ -5,7 +5,7 @@ const button = document.createElement("button");
 button.textContent = appName;
 button.title = "Read this image as a list";
 button.style.cssText =
-  "position:fixed;z-index:2147483646;display:none;padding:6px 12px;border:0;border-radius:999px;background:#1d6b48;color:#fff;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)";
+  "position:fixed;z-index:2147483646;display:none;padding:6px 12px;border:0;border-radius:999px;background:#ffd43b;color:#161616;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)";
 document.documentElement.append(button);
 
 const lookEvery = 400;
@@ -89,6 +89,12 @@ function imageUnder(target: EventTarget | null): HTMLImageElement | null {
   return bigEnough(image) ? image : null;
 }
 
+function theme(): "dark" | "light" {
+  const [red = 0, green = 0, blue = 0, alpha = 1] = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+  if (alpha === 0) return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return red * 0.3 + green * 0.6 + blue * 0.1 < 128 ? "dark" : "light";
+}
+
 const allow = (permit: string, clicked: boolean) => chrome.runtime.sendMessage({ permit, clicked } satisfies Permit);
 
 function prepare(imageUrl: string, post: string | null): Overlay {
@@ -110,10 +116,10 @@ function prepare(imageUrl: string, post: string | null): Overlay {
     };
     window.addEventListener("message", message);
   });
-  void allow(imageUrl, false).then(() => { frame.src = chrome.runtime.getURL("reader.html") + "#" + new URLSearchParams({ image: imageUrl, ...(post ? { post } : {}) }); });
+  void allow(imageUrl, false).then(() => { frame.src = chrome.runtime.getURL("reader.html") + "#" + new URLSearchParams({ image: imageUrl, theme: theme(), ...(post ? { post } : {}) }); });
   frame.title = appName;
   frame.allow = "clipboard-write";
-  frame.style.cssText = "width:min(1240px,calc(100vw - 48px));height:calc(100vh - 48px);border:0;border-radius:12px;background:#fbfaf6";
+  frame.style.cssText = "width:min(1240px,calc(100vw - 48px));height:calc(100vh - 48px);border:0;border-radius:12px;color-scheme:" + theme() + ";background:" + (theme() === "dark" ? "#1b1b1b" : "#fff");
   backdrop.append(frame);
   backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeOpen?.(); });
   document.documentElement.append(backdrop);
@@ -157,6 +163,7 @@ function open(imageUrl: string, post: string | null) {
   window.addEventListener("message", message);
   document.addEventListener("keydown", key, true);
   backdrop.style.display = "grid";
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   frame.focus();
   void Promise.all([ready, allow(imageUrl, true)]).then(() => frame.contentWindow?.postMessage("skim-open", chrome.runtime.getURL("")));
 }
@@ -169,9 +176,9 @@ function place(image: HTMLImageElement) {
     return;
   }
   const box = image.getBoundingClientRect();
-  button.style.left = Math.max(box.left, 0) + 8 + "px";
-  button.style.top = Math.max(box.top, 0) + 8 + "px";
   button.style.display = "block";
+  button.style.top = Math.max(box.top, 0) + 8 + "px";
+  button.style.left = Math.min(box.right, document.documentElement.clientWidth) - button.offsetWidth - 8 + "px";
 }
 
 function hide() {

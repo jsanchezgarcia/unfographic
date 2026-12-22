@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
+import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
 import { columnsOf, restOfNote, type Column } from "../core/columns";
 import { placeItems, sections, sortItems, swaps, usefulCategories, type PlacedItem, type SortKey } from "../core/insights";
 import { posterOf } from "../core/post";
 import type { Extraction } from "../core/schema";
+import { CloseButton, Top } from "./Top";
+import "../theme.css";
 import "./reader.css";
 
-type Tab = "summary" | "explore" | "swaps";
+type Tab = "list" | "summary" | "swaps";
 
 type Sort = { key: SortKey } | { column: number; from: "high" | "low" };
+
+const tabNames: Record<Tab, string> = { list: "List", summary: "Summary", swaps: "Swaps" };
 
 function sortByColumn(items: PlacedItem[], column: Column, from: "high" | "low"): PlacedItem[] {
   const last = from === "high" ? -Infinity : Infinity;
@@ -15,7 +19,79 @@ function sortByColumn(items: PlacedItem[], column: Column, from: "high" | "low")
   return [...items].sort((a, b) => (at(a) === at(b) ? 0 : (at(a) < at(b)) === (from === "high") ? 1 : -1));
 }
 
-export function Reader({ extraction, imageUrl, reading = false, finishing = false, first = "summary" }: { extraction: Extraction; imageUrl: string; reading?: boolean; finishing?: boolean; first?: Tab }) {
+const count = (number: number) => number + (number === 1 ? " item" : " items");
+
+function Found({ text, needle }: { text: string; needle: string }) {
+  if (!needle) return text;
+  const parts = text.split(new RegExp("(" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi"));
+  return parts.map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
+}
+
+function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "" }: {
+  items: PlacedItem[];
+  rankOf: (item: PlacedItem) => number | null;
+  columns: Column[];
+  fromNotes: boolean;
+  tagOf: (item: PlacedItem) => string;
+  sectionOf?: (item: PlacedItem) => string;
+  needle?: string;
+}) {
+  const ranked = items.some((item) => rankOf(item) !== null);
+  const aligned = columns.length > 0 && (columns.length <= 2 || (columns.length <= 6 && columns.every((column) => items.every((item) => column.text(item).length <= 12))));
+  return (
+    <ol className="rows" data-ranked={ranked} data-aligned={aligned} style={{ gridTemplateColumns: (ranked ? "auto " : "") + "minmax(0, 1fr)" + (aligned ? ` repeat(${columns.length}, fit-content(${columns.length > 2 ? 84 : 120}px))` : "") }}>
+      {aligned && (
+        <li className="heads" aria-hidden="true">
+          {ranked && <span />}
+          <span />
+          {columns.map((column) => <span key={column.name}>{column.name}</span>)}
+        </li>
+      )}
+      {items.map((item, index) => {
+        const section = sectionOf?.(item);
+        const note = fromNotes ? restOfNote(item, columns) : item.note;
+        const tag = tagOf(item);
+        return (
+          <Fragment key={item.id}>
+            {section && (index === 0 || sectionOf!(items[index - 1]!) !== section) && (
+              <li className="section"><h3>{section}</h3> <span>{items.filter((other) => sectionOf!(other) === section).length}</span></li>
+            )}
+            <li className="row">
+              {ranked && <span className="rank">{rankOf(item)}</span>}
+              <div className="what">
+                <span className="label"><Found text={item.label} needle={needle} /></span>
+                {note && <span className="note"><Found text={note} needle={needle} /></span>}
+                {tag && <span className="tag">{tag}</span>}
+                {columns.length > 0 && !aligned && (
+                  <dl>{columns.map((column) => column.text(item) && <div key={column.name}><dt>{column.name}</dt><dd>{column.text(item)}</dd></div>)}</dl>
+                )}
+              </div>
+              {aligned && columns.map((column) => <span key={column.name} className="value"><span className="unseen">{column.name}: </span>{column.text(item)}</span>)}
+            </li>
+          </Fragment>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Original({ imageUrl, title }: { imageUrl: string; title: string }) {
+  const [tall, setTall] = useState(false);
+  const large = useRef<HTMLDialogElement>(null);
+  const alt = title ? "Original chart: " + title : "Original chart";
+  return (
+    <figure className="original" data-tall={tall}>
+      <img src={imageUrl} alt={alt} onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setTall(naturalHeight > naturalWidth * 1.5)} onClick={() => large.current?.showModal()} />
+      <button className="button" onClick={() => large.current?.showModal()}>Enlarge</button>
+      <dialog ref={large} className="large" aria-label={alt} onClick={() => large.current?.close()}>
+        <img src={imageUrl} alt="" />
+        <CloseButton onClick={() => large.current?.close()} />
+      </dialog>
+    </figure>
+  );
+}
+
+export function Reader({ extraction, imageUrl, home, onHome, reading = false, finishing = false, children }: { extraction: Extraction; imageUrl: string; home: string; onHome?: () => void; reading?: boolean; finishing?: boolean; children?: ReactNode }) {
   const { groups, items } = useMemo(() => sections(extraction, placeItems(extraction)), [extraction]);
   const pairs = useMemo(() => swaps(extraction, items), [extraction, items]);
   const axes = items.some((item) => item.y !== null) ? extraction.axes : null;
@@ -27,151 +103,144 @@ export function Reader({ extraction, imageUrl, reading = false, finishing = fals
     if (items.filter((item) => column.value(item) !== null).length < 2) return [];
     return [["high-" + index, column.name + ", highest first", { column: index, from: "high" }], ["low-" + index, column.name + ", lowest first", { column: index, from: "low" }]];
   });
-  const ordering = [...axisSorts, ...columnSorts];
-  const sorts: Array<[string, string, Sort]> = ordering.length > 0 ? [...ordering, ["listed", "As listed", { key: "listed" }]] : [];
+  const sorts = [...axisSorts, ...columnSorts];
   const highlights = axisSorts.length > 0 ? axisSorts : columnSorts.slice(0, 2);
-  const inOrder = (list: PlacedItem[], by: Sort | undefined) => (!by ? list : "key" in by ? sortItems(list, by.key) : sortByColumn(list, columns[by.column]!, by.from));
+  const inOrder = (by: Sort) => ("key" in by ? sortItems(items, by.key) : sortByColumn(items, columns[by.column]!, by.from));
 
   const { author, handle } = extraction.source ?? {};
   const credit = [author && author.replace(/^@/, "") !== handle?.replace(/^@/, "") ? author : null, handle].filter(Boolean).join(" ");
-
   const poster = extraction.post && posterOf(extraction.post);
 
-  const [tab, setTab] = useState<Tab>(reading ? "explore" : first);
+  const [tab, setTab] = useState<Tab>("list");
   const shown = items.length === 0 && !reading ? "summary" : tab;
-  const unsure = columns.some((column) => items.some((item) => column.text(item).endsWith(" ?")));
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState(axisSorts.length > 0 && !reading ? "y-high" : "listed");
-  const [group, setGroup] = useState<string | null>(null);
-  const [category, setCategory] = useState<string | null>(null);
+  const [sort, setSort] = useState("listed");
+  const [group, setGroup] = useState("");
+  const [category, setCategory] = useState("");
 
   const label = (list: Array<{ id: string; label: string }>, id: string | null | undefined) => list.find((entry) => entry.id === id)?.label ?? "";
   const usedGroups = groups.filter((g) => items.some((item) => item.group === g.id));
   const categories = usefulCategories(extraction);
   const usedCategories = categories.filter((c) => items.some((item) => item.category === c.id));
+  const grouped = items.filter((item) => item.group);
+  const runs = grouped.filter((item, index) => item.group !== grouped[index - 1]?.group).length;
+  const headed = usedGroups.length > 1 && (Boolean(extraction.quadrants) || runs === usedGroups.length);
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const filtered = items.filter(
-      (item) =>
-        (!group || item.group === group) &&
-        (!category || item.category === category) &&
-        (!needle || (item.label + " " + (item.note ?? "")).toLowerCase().includes(needle)),
-    );
-    return inOrder(filtered, sorts.find(([key]) => key === sort)?.[2]);
-  }, [items, columns, query, group, category, sort]);
+  const by = sorts.find(([key]) => key === sort)?.[2];
+  const needle = query.trim();
+  const { visible, ranks } = useMemo(() => {
+    const place = (item: PlacedItem) => { const at = usedGroups.findIndex(({ id }) => id === item.group); return at < 0 ? usedGroups.length : at; };
+    const all = by ? inOrder(by) : headed ? [...items].sort((a, b) => place(a) - place(b)) : items;
+    const within = all.filter((item) => (!group || item.group === group) && (!category || item.category === category));
+    const known = (item: PlacedItem) => !by || ("key" in by ? item.position !== null : columns[by.column]!.value(item) !== null);
+    return {
+      ranks: new Map(within.filter(known).map((item, index) => [item.id, index + 1])),
+      visible: within.filter((item) => !needle || (item.label + " " + (item.note ?? "")).toLowerCase().includes(needle.toLowerCase())),
+    };
+  }, [items, columns, needle, group, category, sort]);
 
-  const Row = ({ item, rank }: { item: PlacedItem; rank: number }) => {
-    const tags = [label(groups, item.group), label(categories, item.category)].filter(Boolean).join(" · ");
-    const note = fromNotes ? restOfNote(item, columns) : item.note;
-    return (
-      <li className="row" data-many={columns.length > 2}>
-        <span className="rank">{item.number ?? rank}</span>
-        <span className="label">{item.label}</span>
-        {columns.length > 0 && <span className="values">{columns.map((column) => <span key={column.name} title={column.name}>{columns.length > 2 && <small>{column.name}</small>}{column.text(item)}</span>)}</span>}
-        {note && <span className="note">{note}</span>}
-        {tags && <span className="meta">{tags}</span>}
-      </li>
-    );
-  };
-
-  const columnNames = columns.length > 0 && columns.length <= 2 && (
-    <div className="columnNames">
-      <span className="values">{columns.map((column) => <span key={column.name}>{column.name}</span>)}</span>
-    </div>
-  );
-
-  const Filter = ({ name, options, value, onChange }: { name: string; options: Array<{ id: string; label: string }>; value: string | null; onChange: (id: string | null) => void }) =>
-    options.length > 1 ? (
-      <div className="filters" role="group" aria-label={name}>
-        <button aria-pressed={value === null} onClick={() => onChange(null)}>All</button>
-        {options.map((option) => (
-          <button key={option.id} aria-pressed={value === option.id} onClick={() => onChange(value === option.id ? null : option.id)}>{option.label}</button>
-        ))}
-      </div>
-    ) : null;
+  const tagOf = (withGroup: boolean) => (item: PlacedItem) => [withGroup && label(groups, item.group), label(categories, item.category)].filter(Boolean).join(", ");
+  const unsure = columns.some((column) => items.some((item) => column.text(item).endsWith(" ?")));
+  const status = reading ? (extraction.title ? "Reading the chart…" : "") : finishing ? "Checking the details…" : "";
+  const tabs = (["list", "summary", "swaps"] as Tab[]).filter((name) => (name === "list" ? items.length > 0 : name === "summary" || pairs.length > 0));
 
   return (
     <article className="reader">
-      <header>
-        <h1>{extraction.title || (reading ? "Reading the chart…" : "Untitled chart")}</h1>
-        {extraction.subtitle && <p className="subtitle">{extraction.subtitle}</p>}
-        <p className="byline">
-          {credit && <>Chart by {credit} · </>}
-          {poster && <><a href={extraction.post!} target="_blank" rel="noreferrer">Post by @{poster} on X</a> · </>}
-          {(items.length > 0 || reading) && <>{items.length} items</>}{reading && " so far"}{pairs.length > 0 && <> · {pairs.length} swaps</>}
-        </p>
-        <nav role="tablist">
-          {(["summary", ...(items.length || reading ? ["explore"] : []), ...(pairs.length ? ["swaps"] : [])] as Tab[]).map((name) => (
-            <button key={name} role="tab" aria-selected={shown === name} onClick={() => setTab(name)}>
-              {name[0]!.toUpperCase() + name.slice(1)}
-            </button>
-          ))}
-        </nav>
-      </header>
+      <Top
+        home={home}
+        onHome={onHome}
+        title={extraction.title || (reading ? "Reading the chart…" : "Untitled chart")}
+        byline={(credit || poster) && <>{credit && "Chart by " + credit}{credit && poster && ". "}{poster && <a href={extraction.post!} target="_blank" rel="noreferrer">Post by @{poster}</a>}</>}
+      >
+        {children}
+      </Top>
 
-      <div className="columns">
+      <div className="body">
         <div className="pane">
-          {finishing && <p className="reading" role="status">Checking the values and writing a better summary…</p>}
-          {shown === "summary" && (
-            <>
-              {reading && extraction.takeaways.length === 0 && <p className="empty">Writing the summary…</p>}
-              <ul className="takeaways">{extraction.takeaways.map((text) => <li key={text}>{text}</li>)}</ul>
-              {!!extraction.stats?.length && (
-                <dl className="stats">
-                  {extraction.stats.map(({ value, label }) => <div key={value + label}><dt>{label}</dt><dd>{value}</dd></div>)}
-                </dl>
+          <div className="tabs">
+            <div role="tablist">
+              {items.length > 0 && tabs.map((name) => (
+                <button key={name} role="tab" aria-selected={shown === name} onClick={() => setTab(name)}>
+                  {tabNames[name]}{name === "list" && <span>{items.length}</span>}{name === "swaps" && <span>{pairs.length}</span>}
+                </button>
+              ))}
+            </div>
+            <p role="status" data-busy={reading || finishing}>{status}</p>
+          </div>
+
+          {shown === "list" && items.length > 0 && (
+            <div className="controls">
+              <input className="field" type="search" placeholder="Search" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
+              {sorts.length > 0 && (
+                <select className="field" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
+                  <option value="listed">{headed ? "Sort by section" : "In chart order"}</option>
+                  {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+                </select>
               )}
-              {highlights.map(([key, title, by]) => (
-                <section key={key}>
-                  <h3>{title}</h3>
-                  {columnNames}
-                  <ol className="rows">{inOrder(items, by).slice(0, 5).map((item, index) => <Row key={item.id} item={item} rank={index + 1} />)}</ol>
-                </section>
-              ))}
-            </>
+              {usedGroups.length > 1 && (
+                <select className="field" aria-label="Section" value={group} onChange={(event) => setGroup(event.target.value)}>
+                  <option value="">All sections</option>
+                  {usedGroups.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              )}
+              {usedCategories.length > 1 && (
+                <select className="field" aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)}>
+                  <option value="">All categories</option>
+                  {usedCategories.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              )}
+            </div>
           )}
 
-          {shown === "explore" && (
-            <>
-              <div className="controls">
-                <input type="search" placeholder="Search items" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
-                {sorts.length > 0 && (
-                  <label>
-                    Sort by
-                    <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                      {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
-                    </select>
-                  </label>
+          <div className="scroll" key={shown} tabIndex={-1}>
+            {shown === "list" && items.length === 0 && <div className="waiting" aria-hidden="true">{[62, 44, 71, 53, 66, 48, 58].map((width) => <i key={width} style={{ width: width + "%" }} />)}</div>}
+            {shown === "list" && items.length > 0 && (
+              <>
+                {(needle || group || category) && visible.length > 0 && <p className="count">{visible.length} of {count(items.length)}</p>}
+                {visible.length === 0 && (
+                  <p className="empty">Nothing matches. <button className="button" onClick={() => { setQuery(""); setGroup(""); setCategory(""); }}>Show all {items.length}</button></p>
                 )}
+                {visible.length > 0 && (
+                  <Rows
+                    items={visible}
+                    rankOf={(item) => (by ? (ranks.get(item.id) ?? null) : (item.number ?? null))}
+                    columns={columns}
+                    fromNotes={fromNotes}
+                    tagOf={tagOf(Boolean(by) || !headed)}
+                    sectionOf={!by && headed && !group ? (item) => label(groups, item.group) || "No section" : undefined}
+                    needle={needle}
+                  />
+                )}
+                {columns.some((column) => column.estimated) && <p className="foot">Values marked ~ are read off the chart's axes, so they are approximate.{unsure && " A ? marks items packed too closely to be sure of."}</p>}
+              </>
+            )}
+
+            {shown === "summary" && (
+              <div className="summary">
+                {extraction.takeaways.length === 0 && <p className="foot">{reading || finishing ? "Writing the summary…" : "There is no summary for this chart."}</p>}
+                {extraction.takeaways.map((text, index) => <p key={index}>{text}</p>)}
+                {!!extraction.stats?.length && (
+                  <dl className="stats">{extraction.stats.map(({ value, label }) => <div key={value + label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                )}
+                {highlights.map(([key, title, sorting]) => (
+                  <section key={key}>
+                    <h3>{title}</h3>
+                    <Rows items={inOrder(sorting).slice(0, 5)} rankOf={(item) => inOrder(sorting).indexOf(item) + 1} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
+                  </section>
+                ))}
               </div>
-              <Filter name="Sections" options={usedGroups} value={group} onChange={setGroup} />
-              <Filter name="Categories" options={usedCategories} value={category} onChange={setCategory} />
-              <p className="count">{visible.length === items.length ? "All " + items.length + " items" : visible.length + " of " + items.length + " items"}</p>
-              {columns.some((column) => column.estimated) && <p className="estimate">Values marked ~ are read off the chart's axes, so they are approximate.{unsure && " A ? marks items packed too closely to be sure of."}</p>}
-              {columnNames}
-              <ol className="rows">{visible.map((item, index) => <Row key={item.id} item={item} rank={index + 1} />)}</ol>
-              {reading && <p className="reading" role="status">Reading more items…</p>}
-              {visible.length === 0 && !reading && <p className="empty">Nothing matches.</p>}
-            </>
-          )}
+            )}
 
-          {tab === "swaps" && (
-            <ul className="swaps">
-              {pairs.map(({ from, to }) => (
-                <li key={from.id}>
-                  <span className="from">{from.label}</span>
-                  <span className="instead">Do this instead</span>
-                  <span className="to">{to.label}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+            {shown === "swaps" && (
+              <ul className="swaps">
+                {pairs.map(({ from, to }) => (
+                  <li key={from.id}><span className="from">{from.label}</span> <span className="unseen">swap for</span> <span className="to">{to.label}</span></li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-
-        <figure className="original">
-          <img src={imageUrl} alt={"Original chart: " + extraction.title} />
-        </figure>
+        <Original imageUrl={imageUrl} title={extraction.title} />
       </div>
     </article>
   );

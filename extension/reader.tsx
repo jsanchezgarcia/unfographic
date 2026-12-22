@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName } from "../src/core/brand";
 import { prepareImage, type PreparedImage, ReadError, readImage } from "../src/core/client";
@@ -7,6 +7,7 @@ import { freeReads, installHeader } from "../src/core/free";
 import { applyPatch, empty } from "../src/core/lines";
 import type { Extraction } from "../src/core/schema";
 import { Reader } from "../src/reader/Reader";
+import { CloseButton, Top } from "../src/reader/Top";
 import { ShareButtons } from "../src/reader/ShareButtons";
 import { type OwnModel, ownModel, settings } from "./account";
 import { accessToken, endSession } from "./chatgpt";
@@ -17,6 +18,8 @@ const service = "https://skim.juansg-eng.workers.dev";
 const asked = new URLSearchParams(location.hash.slice(1));
 const imageUrl = asked.get("image") ?? "";
 const post = asked.get("post");
+const theme = asked.get("theme");
+if (theme === "dark" || theme === "light") document.documentElement.style.colorScheme = theme;
 const close = () => window.parent.postMessage("skim-close", "*");
 
 const clicked = new Promise<void>((resolve) => window.addEventListener("message", (event) => { if (event.source === window.parent && event.data === "skim-open") resolve(); }));
@@ -177,7 +180,7 @@ function App() {
   }, [attempt]);
 
   useEffect(() => {
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) close(); };
     const message = (event: MessageEvent) => {
       if (event.source !== window.parent || event.data !== "skim-open") return;
       opened.current = true;
@@ -195,63 +198,42 @@ function App() {
     };
   }, []);
 
-  const bar = (
-    <div className="bar">
-      <a href={service} target="_blank" rel="noreferrer">{appName}</a>
+  const tools = (
+    <>
       {left !== null && error?.status !== 401 && error?.status !== 403 && <span className="left">{left || "No"} free {left === 1 ? "read" : "reads"} left</span>}
       {!reading && !finishing && !error && <ShareButtons id={id} extraction={extraction} imageUrl={imageUrl} post={post} service={service} headers={keyHeader} />}
-      <button onClick={close}>Close</button>
-    </div>
-  );
-  if (error?.status === 403)
-    return (
-      <>
-        {bar}
-        <main className="home">
-          <h1>Free reads are used up.</h1>
-          <p className="lede">Connect your own account to keep going.</p>
-          <p className="actions">
-            <button onClick={() => chrome.runtime.openOptionsPage()}>Connect an account</button>
-          </p>
-        </main>
-      </>
-    );
-  if (error?.status === 401)
-    return (
-      <>
-        {bar}
-        <main className="home">
-          <h1>{error.message === keyRefused ? keyRefused : "Connect an account to read this"}</h1>
-          <p className="lede">{error.message === keyRefused ? "Check it in Unfographic's settings, then try again." : "Use OpenRouter, where a chart usually costs under a cent, or your ChatGPT plan."}</p>
-          {error.detail && <p className="detail">{error.detail}</p>}
-          <p className="actions">
-            <button onClick={() => chrome.runtime.openOptionsPage()}>{error.message === keyRefused ? "Open settings" : "Connect an account"}</button>
-            {error.message === keyRefused && <button onClick={() => setAttempt(attempt + 1)}>Try again</button>}
-          </p>
-        </main>
-      </>
-    );
-  if (error)
-    return (
-      <>
-        {bar}
-        <main className="home">
-          <h1>That didn't work</h1>
-          <p className="error" role="alert">{error.message}</p>
-          {error.detail && <p className="detail">{error.detail}</p>}
-          <p className="actions">
-            {error.status === 402 && <button onClick={() => void settings().then(async ({ openrouter }) => window.open(openrouter ? await keyPage(openrouter) : planUsage, "_blank", "noreferrer"))}>Check your limit</button>}
-            <button onClick={() => setAttempt(attempt + 1)}>Try again</button>
-          </p>
-        </main>
-      </>
-    );
-  return (
-    <>
-      {bar}
-      <Reader extraction={extraction} imageUrl={imageUrl} reading={reading} finishing={finishing} />
+      <CloseButton onClick={close} />
     </>
   );
+  const settingsButton = (label: string) => <button className="button main" onClick={() => chrome.runtime.openOptionsPage()}>{label}</button>;
+  const again = <button className="button" onClick={() => setAttempt(attempt + 1)}>Try again</button>;
+  const problem = (title: string, text: string, actions: ReactNode) => (
+    <>
+      <Top home={service}>{tools}</Top>
+      <main className="home">
+        <h1>{title}</h1>
+        <p className="lede" role="alert">{text}</p>
+        {error?.detail && <p className="detail">{error.detail}</p>}
+        <p className="actions">{actions}</p>
+      </main>
+    </>
+  );
+  if (error?.status === 403) return problem("Free reads are used up", "Connect your own account to keep going.", settingsButton("Connect an account"));
+  if (error?.status === 401)
+    return error.message === keyRefused
+      ? problem(keyRefused, "Check it in Unfographic's settings, then try again.", <>{settingsButton("Open settings")}{again}</>)
+      : problem("Connect an account to read this", "Use OpenRouter, where a chart usually costs under a cent, or your ChatGPT plan.", settingsButton("Connect an account"));
+  if (error?.status === 422) return problem("No list in this image", "Unfographic works on charts, rankings, tables and other images with labelled items.", again);
+  if (error)
+    return problem(
+      "That didn't work",
+      error.message,
+      <>
+        {error.status === 402 && <button className="button main" onClick={() => void settings().then(async ({ openrouter }) => window.open(openrouter ? await keyPage(openrouter) : planUsage, "_blank", "noreferrer"))}>Check your limit</button>}
+        {again}
+      </>,
+    );
+  return <div className="full"><Reader extraction={extraction} imageUrl={imageUrl} home={service} reading={reading} finishing={finishing}>{tools}</Reader></div>;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

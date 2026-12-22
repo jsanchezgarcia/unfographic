@@ -43,7 +43,7 @@ export default function Fixtures() {
           </select>
         </label>
       </div>
-      {chart && extraction && <Reader key={chartName + source} extraction={extraction} imageUrl={chart.imageUrl} />}
+      {chart && extraction && <div style={{ height: "calc(100dvh - 60px)" }}><Reader key={chartName + source} extraction={extraction} imageUrl={chart.imageUrl} home="/" reading={params.has("reading")} finishing={params.has("finishing")} /></div>}
     </>
   );
 }

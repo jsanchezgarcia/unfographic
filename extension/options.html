@@ -4,44 +4,53 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Unfographic settings</title>
+    <link rel="icon" href="/icons/32.png" />
   </head>
   <body>
     <main class="home settings">
       <h1>Unfographic settings</h1>
-      <p>Unfographic reads charts with an AI model. Connect one of these to read as many as you like. Your browser then sends images straight to that service, not through Unfographic's server.</p>
-      <p>Until you connect, an image is sent only when you click its button. It goes through Unfographic's server, which doesn't keep it.</p>
-      <section id="connect">
-        <h2>OpenRouter <small>Recommended, and the fastest</small></h2>
-        <p>You pay from your own OpenRouter account and choose the most it can spend. A chart usually costs under a cent. Large images on X are checked as you scroll, so charts are ready when you open them.</p>
-        <p class="actions"><button id="connect-button" class="main">Connect OpenRouter</button></p>
-      </section>
-      <section id="connected" hidden>
-        <h2>OpenRouter is connected</h2>
-        <p id="spent"></p>
-        <p class="actions"><a id="manage" target="_blank" rel="noreferrer">Change your cap</a> <button id="disconnect">Disconnect</button></p>
-      </section>
-      <section id="plan-connect">
-        <h2>ChatGPT <small>Slower</small></h2>
-        <p>Reads count towards your paid ChatGPT plan's limits. Chrome will ask to let Unfographic use 127.0.0.1 and auth.openai.com, which it needs only while you sign in.</p>
-        <p class="actions"><button id="plan-button">Connect ChatGPT</button></p>
-      </section>
-      <section id="plan-connected" hidden>
-        <h2>ChatGPT is connected</h2>
-        <p id="plan-use"></p>
-        <p class="actions"><a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">See your usage</a> <button id="plan-disconnect">Disconnect</button></p>
-      </section>
+      <p class="lede" id="intro">Connect an account to read as many charts as you like. Your images then go straight from your browser to that service.</p>
       <p id="status" role="status"></p>
-      <section>
-        <label class="switch"><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong>When this is off, nothing is sent until you click, and the button shows on every large image. It starts off with ChatGPT, because reading ahead uses more of your plan.</span></label>
+      <section id="connect" class="account">
+        <div>
+          <h2>OpenRouter <small>Fastest</small></h2>
+          <p>Usually under a cent a chart, with a spending cap you choose. Large images on X are sent to it as you scroll, so charts are ready when you open them. You can turn that off here afterwards.</p>
+        </div>
+        <button id="connect-button" class="button main">Connect OpenRouter</button>
       </section>
-      <details>
-        <summary>I have an access key</summary>
-        <form id="form" class="key">
-          <label for="key">Access key</label>
-          <input id="key" type="password" autocomplete="off" spellcheck="false" />
-          <button>Save</button>
-        </form>
-      </details>
+      <section id="connected" class="account" hidden>
+        <div>
+          <h2>OpenRouter is connected</h2>
+          <p id="spent"></p>
+        </div>
+        <p class="actions"><a id="manage" class="button" target="_blank" rel="noreferrer">Change your cap</a> <button id="disconnect" class="button">Disconnect</button></p>
+      </section>
+      <section id="plan-connect" class="account">
+        <div>
+          <h2>ChatGPT <small>Slower</small></h2>
+          <p>Counts towards your paid plan's limits.</p>
+        </div>
+        <button id="plan-button" class="button">Connect ChatGPT</button>
+      </section>
+      <section id="plan-connected" class="account" hidden>
+        <div>
+          <h2>ChatGPT is connected</h2>
+          <p id="plan-use"></p>
+        </div>
+        <p class="actions"><a class="button" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">See your usage</a> <button id="plan-disconnect" class="button">Disconnect</button></p>
+      </section>
+      <label class="switch" id="scrolling" hidden><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong> Large images on X are sent as you scroll, so charts are ready when you open them. When this is off, nothing is sent until you click, and the button shows on every large image.</span></label>
+      <footer>
+        <span id="free"></span>
+        <a href="https://skim.juansg-eng.workers.dev/privacy" target="_blank" rel="noreferrer">Privacy policy</a>
+        <details>
+          <summary>I have an access key</summary>
+          <form id="form" class="key">
+            <input id="key" class="field" type="password" aria-label="Access key" autocomplete="off" spellcheck="false" />
+            <button class="button">Save</button>
+          </form>
+        </details>
+      </footer>
     </main>
     <script type="module" src="./options.ts"></script>
   </body>

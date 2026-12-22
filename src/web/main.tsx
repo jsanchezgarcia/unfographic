@@ -1,9 +1,10 @@
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { appName, exampleId, maker, tagline } from "../core/brand";
+import { appName, exampleId, maker, storeUrl, tagline } from "../core/brand";
 import { prepareImage, ReadError, readImage } from "../core/client";
 import { empty } from "../core/lines";
 import { Extraction } from "../core/schema";
+import { Mark } from "../reader/Mark";
 import { Reader } from "../reader/Reader";
 import { ShareButtons } from "../reader/ShareButtons";
 import "./web.css";
@@ -23,20 +24,14 @@ function Landing() {
   useEffect(() => void fetchResult(exampleId).then(setExample), []);
   return (
     <main className="landing">
-      <header>
-        <p className="name">{appName}</p>
-        <h1>Turn a crowded infographic into a list you can search and sort</h1>
-        <p className="lede">{appName} is a Chrome extension for X. Point at a chart in your feed and it reads the small print for you, then writes a short summary.</p>
-        <p>
-          It's a side project and isn't open to everyone yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> for updates.
-        </p>
-      </header>
-      {example && (
-        <section aria-labelledby="example">
-          <h2 id="example">Try it on this chart</h2>
-          <Reader extraction={example} imageUrl={"/api/r/" + exampleId + "/image"} first="explore" />
-        </section>
-      )}
+      <p className="brand"><Mark /> {appName}</p>
+      <h1>Turn a crowded infographic into a list</h1>
+      <p className="lede">{appName} is a Chrome extension for X. Point at a chart in your feed, click the button, and search, sort and filter what's on it.</p>
+      <p className="actions">
+        {storeUrl ? <a className="button main" href={storeUrl}>Add to Chrome</a> : <span>It isn't in the Chrome Web Store yet. Follow <a href={"https://x.com/" + maker}>@{maker} on X</a> to hear when it is.</span>}
+      </p>
+      <div className="stage">{example && <Reader extraction={example} imageUrl={"/api/r/" + exampleId + "/image"} home="/" onHome={() => scrollTo(0, 0)} />}</div>
+      <footer>Made by <a href={"https://x.com/" + maker}>@{maker}</a>. <a href="https://github.com/jsanchezgarcia/unfographic">Source code</a>. <a href="/privacy">Privacy policy</a>.</footer>
     </main>
   );
 }
@@ -77,13 +72,11 @@ type Page = { id: string | null; extraction: Extraction; imageUrl: string; readi
 
 function ResultPage({ page, home }: { page: Page; home: () => void }) {
   return (
-    <>
-      <div className="bar">
-        <a href="/" onClick={(event) => { event.preventDefault(); home(); }}>{appName}</a>
+    <div className="full">
+      <Reader extraction={page.extraction} imageUrl={page.imageUrl} reading={page.reading} finishing={page.finishing} home="/" onHome={home}>
         {page.id && <ShareButtons id={page.id} extraction={page.extraction} imageUrl={page.imageUrl} />}
-      </div>
-      <Reader extraction={page.extraction} imageUrl={page.imageUrl} reading={page.reading} finishing={page.finishing} />
-    </>
+      </Reader>
+    </div>
   );
 }
 

@@ -26,7 +26,7 @@ export async function drawCard(extraction: Extraction, picture: Blob): Promise<B
   const bitmap = await createImageBitmap(picture);
   const canvas = new OffscreenCanvas(size.width, size.height);
   const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fbfaf6";
+  context.fillStyle = "#ffffff";
   context.fillRect(0, 0, size.width, size.height);
 
   const room = { width: size.width - split, height: size.height };
@@ -34,30 +34,33 @@ export async function drawCard(extraction: Extraction, picture: Blob): Promise<B
   context.imageSmoothingQuality = "high";
   context.drawImage(bitmap, 0, 0, room.width / scale, room.height / scale, split, 0, room.width, room.height);
   bitmap.close();
-  context.fillStyle = "#c9c4b7";
+  context.fillStyle = "#d4d4d4";
   context.fillRect(split, 0, 1, size.height);
 
   const width = split - margin * 2;
   context.textBaseline = "top";
-  context.fillStyle = "#1d6b48";
+  context.fillStyle = "#ffd43b";
+  context.beginPath();
+  context.roundRect(margin - 12, 40, 172, 42, 21);
+  context.fill();
+  context.fillStyle = "#161616";
   context.font = font(700, 24);
-  context.fillText(appName, margin, 48);
-  context.fillStyle = "#1c1b18";
+  context.fillText(appName, margin + 4, 48);
   context.font = font(700, 44);
   let y = 96;
   for (const line of wrap(context, extraction.title || "Untitled chart", width, 3)) {
     context.fillText(line, margin, y);
     y += 52;
   }
-  context.fillStyle = "#6b675e";
+  context.fillStyle = "#636363";
   context.font = font(400, 24);
   if (extraction.items.length > 0) context.fillText(extraction.items.length + " items to search and sort", margin, y + 10);
   y += 62;
   for (const item of extraction.items) {
     if (y + 48 > size.height - 72) break;
-    context.fillStyle = "#e4e0d6";
+    context.fillStyle = "#e6e6e6";
     context.fillRect(margin, y, width, 1);
-    context.fillStyle = "#1c1b18";
+    context.fillStyle = "#161616";
     context.font = font(500, 24);
     context.fillText(wrap(context, item.label, width, 1)[0]!, margin, y + 11);
     y += 48;

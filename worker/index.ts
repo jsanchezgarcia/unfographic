@@ -73,7 +73,7 @@ function eventStream(run: (send: (event: ReadEvent) => void) => Promise<void>, c
   return new Response(body, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
 }
 
-const openFiles = ["/robots.txt", "/favicon.svg"];
+const openFiles = ["/robots.txt", "/favicon.svg", "/privacy"];
 
 const limitReached = appName + " has read as many new images as it can today. Try again tomorrow.";
 
