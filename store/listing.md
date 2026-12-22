@@ -24,7 +24,7 @@ Text and answers for the developer dashboard. Images are in this folder. The zip
 > Which images get sent
 > Free reads send images to OpenRouter only when you click. ChatGPT also waits for a click by default.
 >
-> Connecting OpenRouter turns on “Read charts as I scroll”. OpenRouter charges for checking large images, including photos and screenshots. You can turn this off in settings.
+> “Read charts as I scroll” is on by default for OpenRouter. OpenRouter charges for checking large images, including photos and screenshots. If you turn it off, it stays off when you reconnect.
 >
 > Accuracy
 > AI can miss or misplace items. Check numbers against the original, especially estimates marked ~.

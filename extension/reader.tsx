@@ -92,7 +92,7 @@ async function read(ahead: boolean, onChange: (extraction: Extraction, listed: b
 
 async function readOnce(ahead: boolean, onChange: (extraction: Extraction, listed: boolean) => void): Promise<string | null> {
   let chosen = await settings();
-  if (!chosen.openrouter && !chosen.chatgpt && !chosen.key) {
+  if (!chosen.ahead) {
     await clicked;
     chosen = await settings();
   }

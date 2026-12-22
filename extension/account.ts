@@ -4,11 +4,22 @@ import { chartQuestion } from "../src/core/chart-check";
 import type { Account } from "./chatgpt";
 import { baseUrl } from "./openrouter";
 
-export type Settings = { openrouter?: string; chatgpt: boolean; key?: string; ahead: boolean };
+type Preference = "aheadOpenRouter" | "aheadChatGPT" | "aheadOwner";
+type Stored = Partial<Record<Preference | "ahead", boolean>> & { openrouter?: string; chatgpt?: Account; key?: string };
+export type Settings = { openrouter?: string; chatgpt: boolean; key?: string; ahead: boolean; preference: Preference | null };
 
 export async function settings(): Promise<Settings> {
-  const { openrouter, chatgpt, key, ahead } = (await chrome.storage.local.get(["openrouter", "chatgpt", "key", "ahead"])) as { openrouter?: string; chatgpt?: Account; key?: string; ahead?: boolean };
-  return { openrouter, chatgpt: Boolean(chatgpt?.tokens), key, ahead: ahead ?? Boolean(openrouter || key) };
+  const stored: Stored = await chrome.storage.local.get(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
+  const { openrouter, key } = stored;
+  const chatgpt = Boolean(stored.chatgpt?.tokens);
+  const preference = openrouter ? "aheadOpenRouter" : chatgpt ? "aheadChatGPT" : key ? "aheadOwner" : null;
+  const ahead = preference ? stored[preference] ?? stored.ahead ?? (preference !== "aheadChatGPT") : false;
+  if (stored.ahead !== undefined) {
+    const previous = preference ?? (stored.ahead ? null : "aheadOpenRouter");
+    if (previous && stored[previous] === undefined) await chrome.storage.local.set({ [previous]: stored.ahead });
+    await chrome.storage.local.remove("ahead");
+  }
+  return { openrouter, chatgpt, key, ahead, preference };
 }
 
 export type OwnModel = Model & { split?: boolean };
