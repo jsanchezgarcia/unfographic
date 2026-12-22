@@ -46,6 +46,10 @@
 .reader .rows > li { grid-column: 1 / -1; }
 .reader .row, .reader .heads { display: grid; grid-template-columns: subgrid; align-items: baseline; }
 .reader .row { padding: 9px 0; border-top: 1px solid var(--rule); }
+.reader .locate { padding: 0; border: 0; background: transparent; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.reader .row:has(.locate) { cursor: pointer; }
+.reader .row:hover:has(.locate), .reader .row:has(.locate:focus-visible) { background: var(--hover); }
+.reader .row:has(.locate[aria-pressed="true"]) { background: color-mix(in srgb, var(--mark) 19%, transparent); box-shadow: -4px 0 var(--mark); }
 .reader .row:first-child, .reader .section + .row, .reader .heads + .row { border-top-color: transparent; }
 .reader .rank { min-width: 20px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .reader .what { min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
@@ -84,20 +88,26 @@
 .reader .swaps .to { font-weight: 550; }
 
 .reader .original { position: relative; min-width: 0; min-height: 0; margin: 0; padding: 18px; background: var(--mat); }
-.reader .original > img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.reader .original { container-type: size; display: grid; place-items: center; grid-template: 100% / 100%; }
+.reader .mapped { position: relative; width: 100%; }
+.reader .mapped img { display: block; width: 100%; cursor: zoom-in; }
+.reader .marker { position: absolute; width: clamp(13px, 3.2%, 24px); aspect-ratio: 1; border: 2px solid var(--mark); box-shadow: 0 0 0 1.5px #161616, inset 0 0 0 1px #161616; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .reader .original > .button { position: absolute; right: 14px; bottom: 14px; }
 .reader .original[data-tall="true"] { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.reader .original[data-tall="true"] > img { height: auto; }
+@container reader (width > 760px) {
+  .reader .original[data-tall="true"] { display: block; }
+  .reader .original[data-tall="true"] > .mapped { max-width: none !important; }
+}
 .reader .original[data-tall="true"] > .button { position: sticky; float: right; right: 0; bottom: 0; margin-top: -34px; }
 .reader .large { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: var(--mat); overflow: auto; cursor: zoom-out; }
-.reader .large img { display: block; min-width: 100%; margin: 0 auto; }
+.reader .large .mapped { width: max-content; min-width: 100%; }
+.reader .large img { cursor: zoom-out; }
 .reader .large .button { position: fixed; top: 13px; right: 22px; border-color: var(--edge); background: var(--paper); }
 
 @container reader (max-width: 760px) {
   .reader .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .reader .pane { border-right: 0; }
   .reader .original, .reader .original[data-tall="true"] { order: -1; height: 24vh; min-height: 120px; padding: 10px; border-bottom: 1px solid var(--rule); overflow: hidden; }
-  .reader .original[data-tall="true"] > img { height: 100%; }
   .reader .original[data-tall="true"] > .button { position: absolute; float: none; right: 14px; bottom: 14px; }
 }
 @container reader (max-width: 560px) or ((min-width: 760.1px) and (max-width: 940px)) {

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, type Ref, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { columnsOf, restOfNote, type Column } from "../core/columns";
 import { placeItems, sections, sortItems, swaps, usefulCategories, type PlacedItem, type SortKey } from "../core/insights";
 import { posterOf } from "../core/post";
@@ -27,7 +27,10 @@ function Found({ text, needle }: { text: string; needle: string }) {
   return parts.map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
 }
 
-function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "" }: {
+type Selection = { pinned: string | null; preview: (id: string | null) => void; toggle: (id: string) => void };
+
+function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "", selection }: {
+  selection: Selection;
   items: PlacedItem[];
   rankOf: (item: PlacedItem) => number | null;
   columns: Column[];
@@ -56,10 +59,23 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
             {section && (index === 0 || sectionOf!(items[index - 1]!) !== section) && (
               <li className="section"><h3>{section}</h3> <span>{items.filter((other) => sectionOf!(other) === section).length}</span></li>
             )}
-            <li className="row">
+            <li
+              className="row"
+              onPointerEnter={(event) => { if (item.position && event.pointerType !== "touch") selection.preview(item.id); }}
+              onPointerLeave={() => selection.preview(null)}
+              onClick={item.position ? () => { if (!window.getSelection()?.toString()) selection.toggle(item.id); } : undefined}
+            >
               {ranked && <span className="rank">{rankOf(item)}</span>}
               <div className="what">
-                <span className="label"><Found text={item.label} needle={needle} /></span>
+                {item.position ? (
+                  <button
+                    className="label locate"
+                    aria-label={`Pin ${item.label} on the chart`}
+                    aria-pressed={selection.pinned === item.id}
+                    onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) selection.preview(item.id); }}
+                    onBlur={() => selection.preview(null)}
+                  ><Found text={item.label} needle={needle} /></button>
+                ) : <span className="label"><Found text={item.label} needle={needle} /></span>}
                 {note && <span className="note"><Found text={note} needle={needle} /></span>}
                 {tag && <span className="tag">{tag}</span>}
                 {columns.length > 0 && !aligned && (
@@ -75,16 +91,37 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
   );
 }
 
-function Original({ imageUrl, title }: { imageUrl: string; title: string }) {
-  const [tall, setTall] = useState(false);
+function Original({ imageUrl, title, items, pinned, ref }: { imageUrl: string; title: string; items: PlacedItem[]; pinned: string | null; ref: Ref<Selection["preview"]> }) {
+  const [preview, setPreview] = useState<string | null>(null);
+  useImperativeHandle(ref, () => setPreview, []);
+  const position = items.find((item) => item.id === (preview ?? pinned))?.position;
+  const [ratio, setRatio] = useState(1);
+  const figure = useRef<HTMLElement>(null);
   const large = useRef<HTMLDialogElement>(null);
   const alt = title ? "Original chart: " + title : "Original chart";
+  const marker = position && <span className="marker" style={{ left: `${position.x * 100}%`, top: `${position.y * 100}%` }} />;
+  useLayoutEffect(() => {
+    const box = figure.current!;
+    if (position && box.scrollHeight > box.clientHeight) {
+      const point = box.querySelector<HTMLElement>(".marker")!.getBoundingClientRect();
+      const bounds = box.getBoundingClientRect();
+      if (point.top < bounds.top || point.bottom > bounds.bottom) box.scrollTop += point.top - bounds.top - bounds.height / 2;
+    }
+  }, [position, ratio]);
+  function enlarge() {
+    const dialog = large.current!;
+    dialog.showModal();
+    if (position) dialog.querySelector(".marker")?.scrollIntoView({ block: "center", inline: "center" });
+  }
   return (
-    <figure className="original" data-tall={tall}>
-      <img src={imageUrl} alt={alt} onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setTall(naturalHeight > naturalWidth * 1.5)} onClick={() => large.current?.showModal()} />
-      <button className="button" onClick={() => large.current?.showModal()}>Enlarge</button>
+    <figure className="original" ref={figure} data-tall={ratio < 2 / 3}>
+      <div className="mapped" style={{ maxWidth: `${ratio * 100}cqh` }}>
+        <img src={imageUrl} alt={alt} onLoad={({ currentTarget: img }) => setRatio(img.naturalWidth / img.naturalHeight)} onClick={enlarge} />
+        {marker}
+      </div>
+      <button className="button" onClick={enlarge}>Enlarge</button>
       <dialog ref={large} className="large" aria-label={alt} onClick={() => large.current?.close()}>
-        <img src={imageUrl} alt="" />
+        <div className="mapped"><img src={imageUrl} alt="" />{marker}</div>
         <CloseButton onClick={() => large.current?.close()} />
       </dialog>
     </figure>
@@ -117,6 +154,16 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
   const [sort, setSort] = useState("listed");
   const [group, setGroup] = useState("");
   const [category, setCategory] = useState("");
+  const [pinned, setPinned] = useState<string | null>(null);
+  const preview = useRef<Selection["preview"]>(null);
+  const selection: Selection = {
+    pinned,
+    preview: (id) => preview.current?.(id),
+    toggle: (id: string) => {
+      preview.current?.(null);
+      setPinned((current) => current === id ? null : id);
+    },
+  };
 
   const label = (list: Array<{ id: string; label: string }>, id: string | null | undefined) => list.find((entry) => entry.id === id)?.label ?? "";
   const usedGroups = groups.filter((g) => items.some((item) => item.group === g.id));
@@ -202,6 +249,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                 )}
                 {visible.length > 0 && (
                   <Rows
+                    selection={selection}
                     items={visible}
                     rankOf={(item) => (by ? (ranks.get(item.id) ?? null) : (item.number ?? null))}
                     columns={columns}
@@ -225,7 +273,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                 {highlights.map(([key, title, sorting]) => (
                   <section key={key}>
                     <h3>{title}</h3> {items.length > 5 && <span className="top-few">Top 5</span>}
-                    <Rows items={inOrder(sorting).slice(0, 5)} rankOf={(item) => inOrder(sorting).indexOf(item) + 1} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
+                    <Rows selection={selection} items={inOrder(sorting).slice(0, 5)} rankOf={(item) => inOrder(sorting).indexOf(item) + 1} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
                   </section>
                 ))}
               </div>
@@ -240,7 +288,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
             )}
           </div>
         </div>
-        <Original imageUrl={imageUrl} title={extraction.title} />
+        <Original key={imageUrl} ref={preview} imageUrl={imageUrl} title={extraction.title} items={items} pinned={pinned} />
       </div>
     </article>
   );
