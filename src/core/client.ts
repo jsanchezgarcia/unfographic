@@ -7,7 +7,7 @@ const detailEdge = 2000;
 
 export type PreparedImage = Size & { blob: Blob; detail: Blob | null };
 
-export type ReadEvent = { id: string } | { patch: Patch } | { listed: true } | { done: true; left?: number } | { error: string; nothing?: true; usedUp?: true };
+export type ReadEvent = { id: string } | { patch: Patch } | { listed: true } | { valuesReady: true } | { done: true; left?: number } | { error: string; nothing?: true; usedUp?: true };
 
 export class ReadError extends Error {
   constructor(message: string, readonly status: number | null = null, readonly detail: string | null = null) {
@@ -38,7 +38,8 @@ async function draw(bitmap: ImageBitmap, edge: number): Promise<Size & { blob: B
   return { blob: await canvas.convertToBlob({ type: "image/jpeg", quality: 0.92 }), width, height };
 }
 
-type ReadOptions = { service?: string; route?: string; headers?: Record<string, string>; onChange: (extraction: Extraction, listed: boolean) => void };
+export type ReadProgress = (extraction: Extraction, listed: boolean, valuesReady: boolean) => void;
+type ReadOptions = { service?: string; route?: string; headers?: Record<string, string>; onChange: ReadProgress };
 
 export async function readImage({ blob, detail, width, height }: PreparedImage, { service = "", route = "/api/extract", headers, onChange }: ReadOptions): Promise<{ id: string; extraction: Extraction; left?: number }> {
   const body = new FormData();
@@ -59,6 +60,7 @@ export async function readImage({ blob, detail, width, height }: PreparedImage, 
   let done = false;
   let left: number | undefined;
   let listed = false;
+  let valuesReady = false;
   let buffer = "";
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   for (;;) {
@@ -68,18 +70,20 @@ export async function readImage({ blob, detail, width, height }: PreparedImage, 
     buffer = lines.pop() ?? "";
     const before = extraction;
     const listedBefore: boolean = listed;
+    const readyBefore: boolean = valuesReady;
     for (const line of lines) {
       const event = JSON.parse(line) as ReadEvent;
       if ("error" in event) throw new ReadError(event.error, event.nothing ? 422 : event.usedUp ? 403 : null);
       if ("id" in event) id = event.id;
       if ("patch" in event) extraction = applyPatch(extraction, event.patch);
       if ("listed" in event) listed = true;
+      if ("valuesReady" in event) valuesReady = true;
       if ("done" in event) {
         done = true;
         left = event.left;
       }
     }
-    if (extraction !== before || listed !== listedBefore) onChange(extraction, listed);
+    if (extraction !== before || listed !== listedBefore || readyBefore !== valuesReady) onChange(extraction, listed, valuesReady);
   }
   if (!done) throw new ReadError("The connection dropped before the chart was finished. Try again.");
   return { id, extraction, left };

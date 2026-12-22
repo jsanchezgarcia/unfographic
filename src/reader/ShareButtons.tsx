@@ -1,10 +1,15 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import type { PlacedItem } from "../core/insights";
 import { ReadError } from "../core/client";
 import type { Extraction } from "../core/schema";
 import { copyTable } from "../core/table";
 
+export const TableView = createContext<{ all: PlacedItem[]; visible: PlacedItem[] } | null>(null);
+
 export function ShareButtons({ extraction, getLink, terms }: { extraction: Extraction; getLink?: () => Promise<string>; terms?: { text: ReactNode; agreed: () => void } | null }) {
-  const [copied, setCopied] = useState<"table" | "link" | null>(null);
+  const view = useContext(TableView);
+  const filtered = view && view.visible.length < view.all.length;
+  const [copied, setCopied] = useState<"table" | "all" | "link" | null>(null);
   const [making, setMaking] = useState(false);
   const [error, setError] = useState("");
   const asking = useRef<HTMLDialogElement>(null);
@@ -13,7 +18,7 @@ export function ShareButtons({ extraction, getLink, terms }: { extraction: Extra
     const timer = setTimeout(() => { setCopied(null); setError(""); }, error ? 5000 : 2000);
     return () => clearTimeout(timer);
   }, [copied, error]);
-  const run = (what: "table" | "link", work: () => Promise<void>) => {
+  const run = (what: "table" | "all" | "link", work: () => Promise<void>) => {
     setError("");
     return work().then(
       () => setCopied(what),
@@ -32,9 +37,14 @@ export function ShareButtons({ extraction, getLink, terms }: { extraction: Extra
     <div className="share">
       <span role="alert">{error}</span>
       <span className="unseen" role="status">{copied && "Copied"}</span>
-      {extraction.items.length > 0 && <button className="button" title="Paste it into a spreadsheet or document" onClick={() => run("table", () => copyTable(extraction))}>{copied === "table" ? "Table copied" : "Copy as table"}</button>}
+      {extraction.items.length > 0 && (!view || view.visible.length > 0) && (
+        <button className="button" title="Paste it into a spreadsheet or document" onClick={() => run("table", () => copyTable(extraction, view?.visible))}>
+          {copied === "table" ? "Table copied" : filtered ? `Copy ${view.visible.length} ${view.visible.length === 1 ? "row" : "rows"}` : "Copy as table"}
+        </button>
+      )}
+      {filtered && <button className="button" onClick={() => run("all", () => copyTable(extraction, view.all))}>{copied === "all" ? "All copied" : "Copy all"}</button>}
       {getLink && <button className="button" disabled={making} title="Anyone with the link can open this list" onClick={() => (terms ? asking.current?.showModal() : void copyLink())}>{making ? "Making link…" : copied === "link" ? "Link copied" : "Copy link"}</button>}
-      {terms && (
+      {getLink && terms && (
         <dialog ref={asking} className="ask" aria-labelledby="ask-title">
           <h2 id="ask-title">Make a public link?</h2>
           {terms.text}

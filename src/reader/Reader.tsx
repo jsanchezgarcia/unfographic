@@ -1,9 +1,12 @@
-import { Fragment, type ReactNode, type Ref, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { columnsOf, restOfNote, type Column } from "../core/columns";
 import { placeItems, sections, sortItems, swaps, usefulCategories, type PlacedItem, type SortKey } from "../core/insights";
 import { posterOf } from "../core/post";
 import type { Extraction } from "../core/schema";
-import { CloseButton, Top } from "./Top";
+import { ranking } from "../core/ranking";
+import { Original } from "./Original";
+import { TableView } from "./ShareButtons";
+import { Top } from "./Top";
 import "../theme.css";
 import "./reader.css";
 
@@ -27,7 +30,7 @@ function Found({ text, needle }: { text: string; needle: string }) {
   return parts.map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
 }
 
-type Selection = { pinned: string | null; preview: (id: string | null) => void; toggle: (id: string) => void };
+type Selection = { pinned: string[]; comparing: boolean; pointed: string[]; preview: (id: string | null) => void; toggle: (id: string) => void };
 
 function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "", selection }: {
   selection: Selection;
@@ -54,6 +57,8 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
         const section = sectionOf?.(item);
         const note = fromNotes ? restOfNote(item, columns) : item.note;
         const tag = tagOf(item);
+        const interactive = item.position || selection.comparing;
+        const indexInPair = selection.pinned.indexOf(item.id);
         return (
           <Fragment key={item.id}>
             {section && (index === 0 || sectionOf!(items[index - 1]!) !== section) && (
@@ -61,17 +66,20 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
             )}
             <li
               className="row"
+              data-item={item.id}
+              data-pointed={selection.pointed.includes(item.id)}
+              data-selected={indexInPair}
               onPointerEnter={(event) => { if (item.position && event.pointerType !== "touch") selection.preview(item.id); }}
               onPointerLeave={() => selection.preview(null)}
-              onClick={item.position ? () => { if (!window.getSelection()?.toString()) selection.toggle(item.id); } : undefined}
+              onClick={interactive ? () => { if (!window.getSelection()?.toString()) selection.toggle(item.id); } : undefined}
             >
               {ranked && <span className="rank">{rankOf(item)}</span>}
               <div className="what">
-                {item.position ? (
+                {interactive ? (
                   <button
                     className="label locate"
-                    aria-label={`Pin ${item.label} on the chart`}
-                    aria-pressed={selection.pinned === item.id}
+                    aria-label={selection.comparing ? `Compare ${item.label}` : `Pin ${item.label} on the chart`}
+                    aria-pressed={indexInPair >= 0}
                     onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) selection.preview(item.id); }}
                     onBlur={() => selection.preview(null)}
                   ><Found text={item.label} needle={needle} /></button>
@@ -91,42 +99,6 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
   );
 }
 
-function Original({ imageUrl, title, items, pinned, ref }: { imageUrl: string; title: string; items: PlacedItem[]; pinned: string | null; ref: Ref<Selection["preview"]> }) {
-  const [preview, setPreview] = useState<string | null>(null);
-  useImperativeHandle(ref, () => setPreview, []);
-  const position = items.find((item) => item.id === (preview ?? pinned))?.position;
-  const [ratio, setRatio] = useState(1);
-  const figure = useRef<HTMLElement>(null);
-  const large = useRef<HTMLDialogElement>(null);
-  const alt = title ? "Original chart: " + title : "Original chart";
-  const marker = position && <span className="marker" style={{ left: `${position.x * 100}%`, top: `${position.y * 100}%` }} />;
-  useLayoutEffect(() => {
-    const box = figure.current!;
-    if (position && box.scrollHeight > box.clientHeight) {
-      const point = box.querySelector<HTMLElement>(".marker")!.getBoundingClientRect();
-      const bounds = box.getBoundingClientRect();
-      if (point.top < bounds.top || point.bottom > bounds.bottom) box.scrollTop += point.top - bounds.top - bounds.height / 2;
-    }
-  }, [position, ratio]);
-  function enlarge() {
-    const dialog = large.current!;
-    dialog.showModal();
-    if (position) dialog.querySelector(".marker")?.scrollIntoView({ block: "center", inline: "center" });
-  }
-  return (
-    <figure className="original" ref={figure} data-tall={ratio < 2 / 3}>
-      <div className="mapped" style={{ maxWidth: `${ratio * 100}cqh` }}>
-        <img src={imageUrl} alt={alt} onLoad={({ currentTarget: img }) => setRatio(img.naturalWidth / img.naturalHeight)} onClick={enlarge} />
-        {marker}
-      </div>
-      <button className="button" onClick={enlarge}>Enlarge</button>
-      <dialog ref={large} className="large" aria-label={alt} onClick={() => large.current?.close()}>
-        <div className="mapped"><img src={imageUrl} alt="" />{marker}</div>
-        <CloseButton onClick={() => large.current?.close()} />
-      </dialog>
-    </figure>
-  );
-}
 
 export function Reader({ extraction, imageUrl, home, onHome, reading = false, finishing = false, children }: { extraction: Extraction; imageUrl: string; home: string; onHome?: () => void; reading?: boolean; finishing?: boolean; children?: ReactNode }) {
   const { groups, items } = useMemo(() => sections(extraction, placeItems(extraction)), [extraction]);
@@ -154,14 +126,30 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
   const [sort, setSort] = useState("listed");
   const [group, setGroup] = useState("");
   const [category, setCategory] = useState("");
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const [pointed, setPointed] = useState<string[]>([]);
+  const reveal = useRef<string | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const selected = pinned.flatMap((id) => items.find((item) => item.id === id) ?? []);
+  useLayoutEffect(() => {
+    const pane = scroll.current;
+    const id = reveal.current ?? pointed[0];
+    reveal.current = null;
+    const row = id && pane?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`);
+    if (!pane || !row) return;
+    const y = row.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (y < 48 || y + row.offsetHeight > pane.clientHeight) pane.scrollTop += y - pane.clientHeight / 2;
+  }, [pointed, shown, pinned]);
   const preview = useRef<Selection["preview"]>(null);
   const selection: Selection = {
     pinned,
+    pointed,
+    comparing,
     preview: (id) => preview.current?.(id),
     toggle: (id: string) => {
       preview.current?.(null);
-      setPinned((current) => current === id ? null : id);
+      setPinned((current) => current.includes(id) ? current.filter((other) => other !== id) : comparing ? [...current.slice(0, 1), id] : [id]);
     },
   };
 
@@ -175,16 +163,27 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
 
   const by = sorts.find(([key]) => key === sort)?.[2];
   const needle = query.trim();
-  const { visible, ranks } = useMemo(() => {
+  const { all, visible, ranks } = useMemo(() => {
     const place = (item: PlacedItem) => { const at = usedGroups.findIndex(({ id }) => id === item.group); return at < 0 ? usedGroups.length : at; };
     const all = by ? inOrder(by) : headed ? [...items].sort((a, b) => place(a) - place(b)) : items;
     const within = all.filter((item) => (!group || item.group === group) && (!category || item.category === category));
     const known = (item: PlacedItem) => !by || ("key" in by ? item.position !== null : columns[by.column]!.value(item) !== null);
     return {
+      all,
       ranks: new Map(within.filter(known).map((item, index) => [item.id, index + 1])),
       visible: within.filter((item) => !needle || (item.label + " " + (item.note ?? "")).toLowerCase().includes(needle.toLowerCase())),
     };
   }, [items, columns, needle, group, category, sort]);
+
+  const leaders = useMemo(() => reading ? [] : highlights.map(([key, title, sorting]) => {
+    const metric = "column" in sorting ? columns[sorting.column]!.value : (item: PlacedItem) => sorting.key.startsWith("x") ? item.x : item.y;
+    const descending = "column" in sorting ? sorting.from === "high" : sorting.key.endsWith("high");
+    return { key, title, sorting, ...ranking(items, metric, descending) };
+  }), [items, columns, reading]);
+  const outliers = useMemo(() => reading ? [] : columns.flatMap((column) => {
+    const { outliers } = ranking(items, column.value);
+    return outliers.map((item) => ({ item, column }));
+  }), [items, columns, reading]);
 
   const tagOf = (withGroup: boolean) => (item: PlacedItem) => [withGroup && label(groups, item.group), label(categories, item.category)].filter(Boolean).join(", ");
   const unsure = columns.some((column) => items.some((item) => column.text(item).endsWith(" ?")));
@@ -199,7 +198,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
         title={extraction.title || (reading ? "Reading the chart…" : "Untitled chart")}
         byline={(credit || poster) && <>{credit && "Chart by " + credit}{credit && poster && ". "}{poster && <a href={extraction.post!} target="_blank" rel="noreferrer">Post by @{poster}</a>}</>}
       >
-        {children}
+        <TableView.Provider value={shown === "list" ? { all, visible } : null}>{children}</TableView.Provider>
       </Top>
 
       <div className="body">
@@ -207,15 +206,21 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
           <div className="tabs">
             <div role="tablist">
               {items.length > 0 && tabs.map((name) => (
-                <button key={name} role="tab" aria-selected={shown === name} onClick={() => setTab(name)}>
+                <button key={name} role="tab" aria-selected={shown === name} onClick={() => { setTab(name); setComparing(false); setPinned([]); preview.current?.(null); }}>
                   {tabNames[name]}{name === "list" && <span>{items.length}</span>}{name === "swaps" && <span>{pairs.length}</span>}
                 </button>
               ))}
             </div>
             <p role="status" data-busy={reading || finishing}>{status}</p>
+            {shown === "list" && items.length > 1 && !reading && (
+              <button className="compare" aria-pressed={comparing} onClick={() => {
+                if (comparing) setPinned([]);
+                setComparing(!comparing);
+              }}>{comparing ? "Done" : "Compare"}</button>
+            )}
           </div>
 
-          {shown === "list" && items.length > 0 && (
+          {shown === "list" && (
             <div className="controls">
               <input className="field" type="search" placeholder="Search" aria-label="Search items" value={query} onChange={(event) => setQuery(event.target.value)} />
               {sorts.length > 0 && (
@@ -239,13 +244,28 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
             </div>
           )}
 
-          <div className="scroll" key={shown} tabIndex={-1}>
-            {shown === "list" && items.length === 0 && <div className="waiting" aria-hidden="true">{[62, 44, 71, 53, 66, 48, 58].map((width) => <i key={width} style={{ width: width + "%" }} />)}</div>}
+          {comparing && (
+            <div className="comparison">
+              {selected.map((item) => (
+                <div key={item.id}>
+                  <button aria-label={`Remove ${item.label} from comparison`} onClick={() => selection.toggle(item.id)}>×</button>
+                  <strong>{item.label}</strong>
+                  {columns.map((column) => <span key={column.name}>{column.name}: <b>{column.text(item) || "—"}</b></span>)}
+                  {columns.length === 0 && leaders.filter(({ key, ranks }) => key.endsWith("high") && ranks.has(item.id)).map(({ title, ranks, key }) => <span key={key}>{title}: <b>#{ranks.get(item.id)} of {ranks.size}</b></span>)}
+                  {!fromNotes && item.note && <span>{item.note}</span>}
+                  <span>{tagOf(true)(item)}</span>
+                </div>
+              ))}
+              {selected.length < 2 && <p>{selected.length ? "Pick another item" : "Pick two items to compare"}</p>}
+            </div>
+          )}
+          <div className="scroll" key={shown} tabIndex={-1} ref={scroll}>
+            {shown === "list" && items.length === 0 && (needle ? <p className="empty">Still looking…</p> : <div className="waiting" aria-hidden="true">{[62, 44, 71, 53, 66, 48, 58].map((width) => <i key={width} style={{ width: width + "%" }} />)}</div>)}
             {shown === "list" && items.length > 0 && (
               <>
                 {(needle || group || category) && visible.length > 0 && <p className="count">{visible.length} of {count(items.length)}</p>}
                 {visible.length === 0 && (
-                  <p className="empty">No matching items. <button className="button" onClick={() => { setQuery(""); setGroup(""); setCategory(""); }}>Show all {items.length}</button></p>
+                  <p className="empty">{reading ? "Still looking…" : "No matching items."} <button className="button" onClick={() => { setQuery(""); setGroup(""); setCategory(""); }}>Show all {items.length}</button></p>
                 )}
                 {visible.length > 0 && (
                   <Rows
@@ -270,10 +290,14 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                 {!!extraction.stats?.length && (
                   <dl className="stats">{extraction.stats.map(({ value, label }) => <div key={value + label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
                 )}
-                {highlights.map(([key, title, sorting]) => (
+                {outliers.length > 0 && <section>
+                  <h3>Unusual values</h3>
+                  {outliers.slice(0, 4).map(({ item, column }) => <div className="outlier" key={item.id + column.name}><span>{item.label}</span><span>{column.name}: {column.text(item)}</span></div>)}
+                </section>}
+                {leaders.map(({ key, title, sorting, ordered, ranks }) => (
                   <section key={key}>
-                    <h3>{title}</h3> {items.length > 5 && <span className="top-few">Top 5</span>}
-                    <Rows selection={selection} items={inOrder(sorting).slice(0, 5)} rankOf={(item) => inOrder(sorting).indexOf(item) + 1} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
+                    <h3>{title}</h3> {ordered.length > 5 && <span className="top-few">Top 5</span>}
+                    <Rows selection={selection} items={ordered.slice(0, 5)} rankOf={(item) => ranks.get(item.id) ?? null} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
                   </section>
                 ))}
               </div>
@@ -288,7 +312,14 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
             )}
           </div>
         </div>
-        <Original key={imageUrl} ref={preview} imageUrl={imageUrl} title={extraction.title} items={items} pinned={pinned} />
+        <Original key={imageUrl} ref={preview} imageUrl={imageUrl} title={extraction.title} items={items} columns={columns}
+          matches={shown === "list" && needle ? visible : []} selected={selected} comparing={comparing} onPoint={setPointed}
+          onPick={(id) => {
+            reveal.current = id;
+            if (shown !== "list") setTab("list");
+            if (!visible.some((item) => item.id === id)) { setQuery(""); setGroup(""); setCategory(""); }
+            selection.toggle(id);
+          }} />
       </div>
     </article>
   );
