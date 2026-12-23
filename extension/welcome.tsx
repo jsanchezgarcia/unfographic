@@ -3,7 +3,7 @@ import { StrictMode, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import truth from "../fixtures/rainy-sunday/truth.json";
 import example from "../fixtures/rainy-sunday/image.png";
-import { appName } from "../src/core/brand";
+import { appName, service } from "../src/core/brand";
 import { freeReads } from "../src/core/free";
 import { Extraction } from "../src/core/schema";
 import { Mark } from "../src/reader/Mark";
@@ -11,7 +11,6 @@ import { Reader } from "../src/reader/Reader";
 import { CloseButton } from "../src/reader/Top";
 import "../src/web/web.css";
 
-const service = "https://skim.juansg-eng.workers.dev";
 const extraction = Extraction.parse(truth);
 
 function Welcome() {

@@ -2,7 +2,7 @@
 
 A Chrome extension that turns a crowded infographic on X into a list you can search, sort and filter.
 
-Try an example at https://skim.juansg-eng.workers.dev.
+Try an example at https://unfographic.com.
 
 ## Unlisted release candidate
 
@@ -32,7 +32,7 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 - **No account:** nothing is sent until you click. Each click uses a free read. The image goes through Unfographic's server, which does not store it.
 - **Access key:** if you run the server, add `#owner` to the extension settings URL to enter your key. The server stores results and a copy of every chart it sees.
 
-Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://skim.juansg-eng.workers.dev/privacy.
+Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://unfographic.com/privacy.
 
 ## Shared links
 

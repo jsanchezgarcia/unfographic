@@ -1,10 +1,10 @@
+import { service } from "../src/core/brand";
 import { session } from "./storage";
 import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
 import type { CheckRequest, Permit, Shortcut, Verdict } from "./messages";
 
-const service = "https://skim.juansg-eng.workers.dev";
 const longEdge = 512;
 
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });

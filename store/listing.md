@@ -24,7 +24,7 @@ The extension keeps recent results and connection details on your device. Copy a
 
 Independent open-source project. Unaffiliated with X or OpenRouter.
 
-[Demo](https://skim.juansg-eng.workers.dev/r/06017addc489f0c6a6bc) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://skim.juansg-eng.workers.dev/privacy)
+[Demo](https://unfographic.com/r/06017addc489f0c6a6bc) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://unfographic.com/privacy)
 
 ## Dashboard
 
@@ -36,7 +36,7 @@ Single purpose — turn infographics in X posts into searchable, sortable lists 
 | identity | Open the user-requested OpenRouter authorization window and receive its extension-specific callback. |
 | https://x.com/* | The content script places the button on qualifying post images and embeds the packaged reader. |
 | https://pbs.twimg.com/* | Retrieve the source image from X’s media host for processing. |
-| https://skim.juansg-eng.workers.dev/* | Request free reads and create or delete public links. |
+| https://unfographic.com/* | Request free reads and create or delete public links. |
 
 Remote code — No. The package includes the UI and logic. AI responses are parsed as data.
 
