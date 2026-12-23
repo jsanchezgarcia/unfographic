@@ -33,6 +33,7 @@ function sizedUrl(image: HTMLImageElement, name: string): string {
 const largeUrl = (image: HTMLImageElement) => sizedUrl(image, "large");
 
 function bigEnough(image: HTMLImageElement): boolean {
+  if (import.meta.env.MODE === "store" && !postOf(image)) return false;
   const box = image.getBoundingClientRect();
   return box.width >= 200 && box.height >= 150;
 }
@@ -97,6 +98,20 @@ function theme(): "dark" | "light" {
 
 const allow = (permit: string, clicked: boolean) => chrome.runtime.sendMessage({ permit, clicked } satisfies Permit);
 
+// A failed overlay can be retried, so observe later outcomes until it is evicted.
+window.addEventListener("message", (event) => {
+  if (event.data !== "skim-start" && event.data !== "skim-done" && event.data !== "skim-nothing") return;
+  for (const [url, overlay] of kept) {
+    if (event.source !== overlay.frame.contentWindow) continue;
+    overlay.done = event.data !== "skim-start";
+    if (!overlay.done) return;
+    if (event.data === "skim-nothing") verdicts.set(url, "not-a-chart");
+    else if (verdicts.get(url) === "not-a-chart") verdicts.set(url, "unknown");
+    if (!closeOpen) followPointer();
+    return;
+  }
+});
+
 function prepare(imageUrl: string, post: string | null): Overlay {
   const existing = kept.get(imageUrl);
   if (existing) {
@@ -106,6 +121,8 @@ function prepare(imageUrl: string, post: string | null): Overlay {
   }
   started.add(imageUrl);
   const backdrop = document.createElement("div");
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-label", appName);
   backdrop.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:rgba(0,0,0,.6)";
   const frame = document.createElement("iframe");
   const ready = new Promise<void>((resolve) => {
@@ -124,15 +141,6 @@ function prepare(imageUrl: string, post: string | null): Overlay {
   backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeOpen?.(); });
   document.documentElement.append(backdrop);
   const overlay: Overlay = { backdrop, frame, ready, done: false };
-  const finished = (event: MessageEvent) => {
-    if (event.source !== frame.contentWindow || !["skim-done", "skim-nothing"].includes(event.data)) return;
-    window.removeEventListener("message", finished);
-    overlay.done = true;
-    if (event.data !== "skim-nothing") return;
-    verdicts.set(imageUrl, "not-a-chart");
-    if (!closeOpen) followPointer();
-  };
-  window.addEventListener("message", finished);
   kept.set(imageUrl, overlay);
   for (const [url, old] of kept) {
     if (kept.size <= maxKept) break;
@@ -146,6 +154,7 @@ function prepare(imageUrl: string, post: string | null): Overlay {
 function open(imageUrl: string, post: string | null) {
   closeOpen?.();
   const { backdrop, frame, ready } = prepare(imageUrl, post);
+  const before = document.activeElement;
   const message = (event: MessageEvent) => {
     if (event.data === "skim-close" && [frame, ...[...kept.values()].map((overlay) => overlay.frame)].some(({ contentWindow }) => contentWindow === event.source)) closeOpen?.();
   };
@@ -159,6 +168,7 @@ function open(imageUrl: string, post: string | null) {
     window.removeEventListener("message", message);
     document.removeEventListener("keydown", key, true);
     closeOpen = null;
+    if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
   };
   window.addEventListener("message", message);
   document.addEventListener("keydown", key, true);

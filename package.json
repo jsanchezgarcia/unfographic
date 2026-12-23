@@ -12,6 +12,7 @@
     "eval": "tsx eval/run.ts",
     "eval:charts": "tsx eval/charts.ts",
     "deploy": "pnpm build && wrangler deploy",
+    "build:store": "tsc --noEmit && vite build -c vite.extension.config.ts --mode store && node scripts/check-store.mjs",
     "build:extension": "tsc --noEmit && vite build -c vite.extension.config.ts"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "fake-indexeddb": "^6.2.9",
     "sharp": "^0.35.6",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",

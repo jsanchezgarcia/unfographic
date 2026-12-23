@@ -1,6 +1,5 @@
-import { columnsOf, restOfNote } from "./columns";
-import { placeItems, sections } from "./insights";
 import type { Extraction } from "./schema";
+import { viewOf } from "./view";
 
 type Measure = { name: string; value: (index: number) => number | null; text: (index: number) => string; ends: [string, string] };
 
@@ -23,8 +22,8 @@ const together = (value: number) =>
 type Table = { rows: string[]; positional: boolean };
 
 function summaryTable(extraction: Extraction): Table | null {
-  const { items, groups } = sections(extraction, placeItems(extraction));
-  const { columns, fromNotes } = columnsOf(extraction);
+  const view = viewOf(extraction);
+  const { items, columns } = view;
   const measures: Measure[] = columns.map((column) => ({ name: column.name, value: (index) => column.value(items[index]!), text: (index) => column.text(items[index]!), ends: ["Highest " + column.name, "Lowest " + column.name] }));
   const { axes } = extraction;
   if (columns.length === 0 && axes)
@@ -40,8 +39,8 @@ function summaryTable(extraction: Extraction): Table | null {
     }
   if (items.length < 5 || measures.every((measure) => items.every((_, index) => measure.value(index) === null))) return null;
 
-  const label = (list: Array<{ id: string; label: string }>, id: string | null | undefined) => list.find((entry) => entry.id === id)?.label ?? "";
-  const rows = items.map((item, index) => [item.label, fromNotes ? (restOfNote(item, columns) ?? "") : (item.note ?? ""), label(groups, item.group), label(extraction.categories, item.category), ...measures.map((measure) => measure.text(index))].join(" | "));
+  const category = (id: string | null | undefined) => extraction.categories.find((entry) => entry.id === id)?.label ?? "";
+  const rows = items.map((item, index) => [item.label, view.noteOf(item) ?? "", view.sectionOf(item), category(item.category), ...measures.map((measure) => measure.text(index))].join(" | "));
   const pairs = measures.length === 2 ? items.flatMap((_, index): Array<[number, number]> => { const [x, y] = measures.map((measure) => measure.value(index)); return x == null || y == null ? [] : [[x, y]]; }) : [];
   const extremes = ({ ends, value }: Measure): string[] => {
     const order = items.flatMap((item, index) => { const at = value(index); return at === null ? [] : [{ label: item.label, at }]; }).sort((a, b) => b.at - a.at);

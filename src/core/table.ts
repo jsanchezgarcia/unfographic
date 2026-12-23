@@ -1,20 +1,16 @@
-import { columnsOf, restOfNote } from "./columns";
-import { placeItems, sections, usefulCategories, type PlacedItem } from "./insights";
+import type { PlacedItem } from "./insights";
 import type { Extraction } from "./schema";
+import { viewOf } from "./view";
 
 export function tableRows(extraction: Extraction, ordered?: PlacedItem[]): string[][] {
-  const placed = sections(extraction, placeItems(extraction));
-  const { groups } = placed;
-  const items = ordered ?? placed.items;
-  const { columns, fromNotes } = columnsOf(extraction);
-  const label = (list: Array<{ id: string; label: string }>, id: string | null | undefined) => list.find((entry) => entry.id === id)?.label ?? "";
-  const categories = usefulCategories(extraction);
+  const view = viewOf(extraction);
+  const items = ordered ?? view.items;
   const all: Array<{ name: string; cells: string[] }> = [
     { name: "Item", cells: items.map((item) => item.label) },
-    ...columns.map((column) => ({ name: column.name, cells: items.map(column.text) })),
-    { name: "Note", cells: items.map((item) => (fromNotes ? restOfNote(item, columns) : item.note) ?? "") },
-    { name: "Section", cells: items.map((item) => label(groups, item.group)) },
-    { name: "Category", cells: items.map((item) => label(categories, item.category)) },
+    ...view.columns.map((column) => ({ name: column.name, cells: items.map(column.text) })),
+    { name: "Note", cells: items.map((item) => view.noteOf(item) ?? "") },
+    { name: "Section", cells: items.map(view.sectionOf) },
+    { name: "Category", cells: items.map(view.categoryOf) },
   ].filter(({ cells }, index) => index === 0 || cells.some(Boolean));
   return [all.map(({ name }) => name), ...items.map((_, index) => all.map(({ cells }) => cells[index]!))];
 }

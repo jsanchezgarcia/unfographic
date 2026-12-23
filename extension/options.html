@@ -12,8 +12,8 @@
       <p id="status" role="status"></p>
       <section id="connect" class="account">
         <div>
-          <h2>OpenRouter <small>Usually under 1¢ per chart</small></h2>
-          <p>Set a spending cap when you connect. OpenRouter also charges for checking images as you scroll. You can turn this off.</p>
+          <h2>OpenRouter <small>Pay per use</small></h2>
+          <p>Images go to OpenRouter and its AI provider. Set a spending cap when you connect. <span id="default-ahead"></span></p>
         </div>
         <button id="connect-button" class="button main">Connect OpenRouter</button>
       </section>
@@ -24,7 +24,7 @@
         </div>
         <p class="actions"><a id="manage" class="button" target="_blank" rel="noreferrer">Change your cap</a> <button id="disconnect" class="button">Disconnect</button></p>
       </section>
-      <section id="plan-connect" class="account">
+      <section hidden id="plan-connect" class="account">
         <div>
           <h2>ChatGPT <small>Paid plan required</small></h2>
           <p>Reads count toward your plan’s limits. By default, only images you click go to ChatGPT.</p>
@@ -38,7 +38,7 @@
         </div>
         <p class="actions"><a class="button" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">See your usage</a> <button id="plan-disconnect" class="button">Disconnect</button></p>
       </section>
-      <label class="switch" id="scrolling" hidden><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong> Checks large images, including photos and screenshots. This uses credits or counts toward your plan even if you don’t click.</span></label>
+      <label class="switch" id="scrolling" hidden><input id="ahead" type="checkbox" /> <span><strong>Read charts as I scroll</strong> Automatically send large images, including photos and screenshots, to your provider. This costs credits even without a click.</span></label>
       <section id="sharing" hidden>
         <h2>Your shared links</h2>
         <ul id="links"></ul>

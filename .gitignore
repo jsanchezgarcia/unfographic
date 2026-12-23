@@ -5,4 +5,5 @@ eval/results
 .dev.vars
 .wrangler
 dist-extension
+dist-store
 fixtures/x-*/

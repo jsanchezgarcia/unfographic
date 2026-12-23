@@ -4,6 +4,10 @@ A Chrome extension that turns a crowded infographic on X into a list you can sea
 
 Try an example at https://skim.juansg-eng.workers.dev.
 
+## Unlisted release candidate
+
+Run `pnpm build:store` and package the contents of `dist-store` only. The store variant supports free reads and OpenRouter on x.com. Automatic checks require opt-in. The owner and experimental ChatGPT paths are excluded. See [submission notes](store/listing.md) for release gates. A different extension ID starts with separate storage. Remove unwanted links in the original installation before switching. The instructions and defaults below describe the developer build.
+
 ## Install
 
 The extension is not in the Chrome Web Store yet. To build it yourself:
@@ -130,6 +134,12 @@ The Worker does not store or log these images or results. Addresses are stored o
 
 ```sh
 curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/links/<the id in the link>
+```
+
+A result the owner shared from the site is a different kind of link. Make it private again with:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/r/<the id in the link>/share
 ```
 
 ## License
