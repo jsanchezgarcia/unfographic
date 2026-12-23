@@ -15,7 +15,19 @@
 .morph-stage { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: #f6f2ec; transition: background-color 500ms ease; }
 .morph[data-listed="true"] .morph-stage { background: var(--paper); }
 .morph-stage img { position: absolute; display: block; transition: opacity 380ms ease, transform 600ms var(--ease-out); }
+.morph[data-listed="true"] .morph-stage img { transition: opacity 380ms ease, transform 600ms var(--ease-out), left 0s 380ms, top 0s 380ms, width 0s 380ms, height 0s 380ms; }
 .morph[data-listed="true"] .morph-stage img { opacity: 0; transform: scale(0.97); }
+.morph[data-small="true"] .morph-stage img { opacity: 1; transform: none; border: 1px solid var(--edge); border-radius: 6px; transition: opacity 380ms ease 200ms; }
+.morph-ring { position: absolute; z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2.5px solid var(--ink); border-radius: 50%; background: color-mix(in srgb, var(--mark) 70%, transparent); pointer-events: none; animation: ring 300ms var(--ease-out) 300ms backwards; }
+@keyframes ring { from { opacity: 0; scale: 2; } }
+.morph-tools { position: absolute; z-index: 2; top: 0; right: 0; left: 0; display: grid; gap: 8px; padding: 14px 18px 0; opacity: 0; transition: opacity 300ms ease; }
+.morph[data-listed="true"] .morph-tools { opacity: 1; transition-delay: 500ms; }
+.morph-tools input { width: 100%; min-height: 34px; padding: 5px 10px; border: 1px solid var(--edge); border-radius: 7px; background: var(--paper); font-size: 15px; }
+.morph-tools p { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.morph-tools button { display: flex; flex: none; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--edge); border-radius: 999px; background: var(--paper); font-size: 12.5px; font-weight: 550; white-space: nowrap; cursor: pointer; }
+.morph-tools button i { width: 8px; height: 8px; border-radius: 50%; }
+.morph-tools button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.morph-none { position: absolute; top: 100px; left: 22px; margin: 0; color: var(--muted); font-size: 15px; }
 .morph-read {
   position: absolute; z-index: 1; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--mark); color: var(--on-mark);
   font: 700 13px/1.2 system-ui, sans-serif; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 0.4); translate: -100% 0; transition: scale 120ms var(--ease-out);
@@ -29,6 +41,7 @@
 .morph-row i { flex-shrink: 0; width: 0.6em; height: 0.6em; border-radius: 50%; }
 .morph-row span { overflow: hidden; text-overflow: ellipsis; }
 .morph[data-listed="true"] .morph-row { opacity: 1; border-color: var(--rule); }
+.morph[data-listed="true"] .morph-row[data-out="true"] { opacity: 0; transition: opacity 160ms ease; }
 .morph-head, .morph-more { position: absolute; display: flex; align-items: center; margin: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: opacity 200ms ease; }
 .morph-head { border-bottom: 2px solid var(--ink); font-weight: 700; }
 .morph-more { color: var(--muted); }
@@ -88,6 +101,8 @@
 @media (max-width: 460px) {
   .morph-stage { aspect-ratio: 9 / 16; }
   .morph-row { gap: 6px; }
+  .morph-tools { padding: 12px 14px 0; }
+  .morph-tools p { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .sheet table { font-size: 12px; }
 }
 
