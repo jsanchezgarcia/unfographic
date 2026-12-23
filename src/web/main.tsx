@@ -1,10 +1,11 @@
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName, exampleId, maker, storeUrl, tagline } from "../core/brand";
-import { prepareImage, ReadError, readImage, shareLink } from "../core/client";
+import { prepareImage, ReadError, shareLink } from "../core/client";
 import { empty } from "../core/lines";
 import { Extraction } from "../core/schema";
 import { Mark } from "../reader/Mark";
+import { remote, runRead } from "../core/session";
 import { Reader } from "../reader/Reader";
 import { ShareButtons } from "../reader/ShareButtons";
 import "./web.css";
@@ -126,12 +127,12 @@ function App() {
     setError(null);
     setPage({ id: null, extraction: empty, imageUrl, reading: true });
     try {
-      const result = await readImage(await prepareImage(file), {
-        onChange: (extraction, listed, valuesReady) => turn === current.current && setPage({ id: null, extraction, imageUrl, reading: !listed, finishing: listed, valuesReady }),
+      const { id, extraction } = await runRead(remote(await prepareImage(file)), ({ extraction, listed, valuesReady }) => {
+        if (turn === current.current) setPage({ id: null, extraction, imageUrl, reading: !listed, finishing: listed, valuesReady });
       });
       if (turn !== current.current) return;
-      setPage({ ...result, imageUrl, reading: false });
-      open("/r/" + result.id);
+      setPage({ id, extraction, imageUrl, reading: false });
+      open("/r/" + id);
     } catch (problem) {
       if (turn !== current.current) return;
       setPage(null);

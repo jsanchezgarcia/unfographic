@@ -32,7 +32,7 @@ export type LinkRequest = z.input<typeof LinkRequest>;
 export async function makeLink(service: string, headers: Record<string, string>, request: LinkRequest): Promise<void> {
   const response = await fetch(service + "/api/links", { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(request) }).catch(() => null);
   const body = (await response?.json().catch(() => null)) as { error?: string } | null;
-  if (!response?.ok) throw new ReadError(body?.error ?? "The link couldn't be made. Try again.", response?.status ?? null);
+  if (!response?.ok) throw new ReadError(body?.error ?? "The link couldn't be made. Try again.", "failed", null, response?.status ?? null);
 }
 
 export async function removeLink(service: string, id: string, secret: string): Promise<boolean> {
