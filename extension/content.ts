@@ -1,9 +1,10 @@
-import type { CheckRequest, Permit, Verdict } from "./background";
+import type { CheckRequest, Permit, Shortcut, Verdict } from "./background";
 
 const appName = "Unfographic";
 const button = document.createElement("button");
 button.textContent = appName;
-button.title = "Read this image as a list";
+button.title = "Read this image as a list (Alt+Shift+U)";
+button.setAttribute("aria-keyshortcuts", "Alt+Shift+U");
 button.style.cssText =
   "position:fixed;z-index:2147483646;display:none;padding:6px 12px;border:0;border-radius:999px;background:#ffd43b;color:#161616;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)";
 document.documentElement.append(button);
@@ -65,7 +66,7 @@ async function judge(image: HTMLImageElement) {
   verdicts.set(url, "checking");
   const verdict = !connected() ? "unknown" : ((await chrome.runtime.sendMessage({ check: sizedUrl(image, "small"), image: url, post: postOf(image) } satisfies CheckRequest).catch(() => "unknown")) as Verdict);
   verdicts.set(url, verdict);
-  if (!closeOpen) followPointer();
+  if (!closeOpen) follow();
 }
 
 function lookAround() {
@@ -80,7 +81,7 @@ function lookAround() {
     if (verdict === "chart" && !started.has(url)) prepare(url, postOf(image));
   }
   lastSeen = seen;
-  followPointer();
+  follow();
 }
 
 function imageUnder(target: EventTarget | null): HTMLImageElement | null {
@@ -88,6 +89,22 @@ function imageUnder(target: EventTarget | null): HTMLImageElement | null {
   const image = target instanceof HTMLImageElement ? target : (target.closest('[data-testid="tweetPhoto"]')?.querySelector("img") ?? null);
   if (!image || !image.src.startsWith("https://pbs.twimg.com/media/")) return null;
   return bigEnough(image) ? image : null;
+}
+
+function focusedImage(): HTMLImageElement | null {
+  const focused = document.activeElement;
+  if (!focused?.matches(":focus-visible") || !focused.closest('article,[role="dialog"]')) return null;
+  return imageUnder(focused) ?? [...focused.querySelectorAll('[data-testid="tweetPhoto"]')].map(imageUnder).find(Boolean) ?? null;
+}
+
+function nearestImage(): HTMLImageElement | null {
+  const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')].filter((image) => bigEnough(image) && mostlyVisible(image));
+  const viewer = images.filter((image) => image.closest('[aria-modal="true"]'));
+  const offCentre = (image: HTMLImageElement) => {
+    const box = image.getBoundingClientRect();
+    return Math.abs((box.top + box.bottom) / 2 - innerHeight / 2);
+  };
+  return (viewer.length ? viewer : images).sort((first, second) => offCentre(first) - offCentre(second))[0] ?? null;
 }
 
 function theme(): "dark" | "light" {
@@ -107,7 +124,7 @@ window.addEventListener("message", (event) => {
     if (!overlay.done) return;
     if (event.data === "skim-nothing") verdicts.set(url, "not-a-chart");
     else if (verdicts.get(url) === "not-a-chart") verdicts.set(url, "unknown");
-    if (!closeOpen) followPointer();
+    if (!closeOpen) follow();
     return;
   }
 });
@@ -196,10 +213,10 @@ function hide() {
   button.style.display = "none";
 }
 
-function followPointer() {
+function follow() {
   const under = pointer && document.elementFromPoint(pointer.x, pointer.y);
   if (under === button) return;
-  const image = imageUnder(under);
+  const image = imageUnder(under) ?? focusedImage();
   if (!image) return hide();
   hovered = image;
   if (!verdicts.has(largeUrl(image))) void judge(image);
@@ -208,25 +225,24 @@ function followPointer() {
 
 let settled: ReturnType<typeof setTimeout> | undefined;
 
-document.addEventListener(
-  "mousemove",
-  (event) => {
-    pointer = { x: event.clientX, y: event.clientY };
-    if (event.target !== button && (event.target !== lastTarget || !hovered)) followPointer();
-    lastTarget = event.target;
-  },
-  { capture: true, passive: true },
-);
+const point = (event: MouseEvent) => {
+  pointer = { x: event.clientX, y: event.clientY };
+  if (event.target !== button && (event.target !== lastTarget || !hovered)) follow();
+  lastTarget = event.target;
+};
+document.addEventListener("mousemove", point, { capture: true, passive: true });
+document.addEventListener("pointerdown", (event) => { if (event.pointerType !== "mouse") point(event); }, { capture: true, passive: true });
 document.documentElement.addEventListener("mouseleave", () => {
   pointer = null;
-  hide();
+  follow();
 });
+document.addEventListener("focusin", () => { if (!closeOpen) follow(); }, { capture: true, passive: true });
 document.addEventListener(
   "scroll",
   () => {
     hide();
     clearTimeout(settled);
-    settled = setTimeout(followPointer, 120);
+    settled = setTimeout(follow, 120);
   },
   { capture: true, passive: true },
 );
@@ -234,13 +250,22 @@ document.addEventListener("visibilitychange", () => {
   for (const [url, verdict] of verdicts) if (verdict === "unknown") verdicts.delete(url);
 });
 setInterval(lookAround, lookEvery);
+function read(image: HTMLImageElement | null) {
+  if (!image || !connected()) return;
+  const [url, post] = [largeUrl(image), postOf(image)];
+  hide();
+  open(url, post);
+}
+
 button.addEventListener("click", (event) => {
   event.preventDefault();
   event.stopPropagation();
   if (button.textContent !== appName) return location.reload();
-  if (!connected()) return;
-  if (!hovered) return;
-  const [url, post] = [largeUrl(hovered), postOf(hovered)];
-  hide();
-  open(url, post);
+  read(hovered);
+});
+chrome.runtime.onMessage.addListener((message) => {
+  if ((message as Shortcut).shortcut !== "read") return false;
+  if (closeOpen) closeOpen();
+  else read(hovered ?? [focusedImage(), nearestImage()].find((image) => image && verdicts.get(largeUrl(image)) !== "not-a-chart") ?? null);
+  return false;
 });

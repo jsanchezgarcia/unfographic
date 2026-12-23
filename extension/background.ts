@@ -9,6 +9,7 @@ export type Verdict = "chart" | "not-a-chart" | "unknown";
 
 export type CheckRequest = { check: string; image: string; post: string | null };
 export type Permit = { permit: string; clicked: boolean };
+export type Shortcut = { shortcut: "read" };
 
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
@@ -65,6 +66,10 @@ async function check(imageUrl: string): Promise<Verdict> {
   await chrome.storage.session.set({ [imageUrl]: verdict });
   return verdict;
 }
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === "read" && tab?.id !== undefined) void chrome.tabs.sendMessage(tab.id, { shortcut: "read" } satisfies Shortcut).catch(() => {});
+});
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!storeBuild && (message as { chatgpt?: string }).chatgpt === "token") {

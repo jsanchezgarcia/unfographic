@@ -16,7 +16,9 @@ declare const chrome: {
     request(access: { origins: string[] }): Promise<boolean>;
     remove(access: { origins: string[] }): Promise<boolean>;
   };
+  commands: { onCommand: { addListener(listener: (command: string, tab?: { id?: number }) => void): void } };
   tabs: {
+    sendMessage(id: number, message: unknown): Promise<unknown>;
     create(details: { url: string; openerTabId?: number }): Promise<{ id?: number }>;
     getCurrent(): Promise<{ id?: number } | undefined>;
     remove(id: number): Promise<void>;

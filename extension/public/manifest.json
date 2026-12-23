@@ -16,6 +16,14 @@
       "32": "icons/32.png"
     }
   },
+  "commands": {
+    "read": {
+      "suggested_key": {
+        "default": "Alt+Shift+U"
+      },
+      "description": "Read the image you are on as a list"
+    }
+  },
   "permissions": [
     "storage",
     "identity",
