@@ -25,3 +25,5 @@ jobs:
       - run: pnpm build
       - run: pnpm build:extension
       - run: pnpm build:store
+      - name: The page script must be one file with no imports
+        run: "! grep -E '(^|[;}])import[ {\"*]' dist-extension/content.js dist-store/content.js"

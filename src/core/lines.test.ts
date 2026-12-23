@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyPatch, empty, lineParser } from "./lines";
+import { applyPatch, byLine, empty, lineParser } from "./lines";
 
 const parse = (text: string) => {
   const next = lineParser({ width: 200, height: 100 });
@@ -38,5 +38,28 @@ describe("lineParser", () => {
 
   it("gives no position to an item placed outside the image", () => {
     expect(lineParser({ width: 1000, height: 1000 })("Bus stop | | | 5000 | 300")!.items![0]!.position).toBeNull();
+  });
+});
+
+describe("byLine", () => {
+  it("hands over each whole line once, however the text is cut, and the rest at the end", () => {
+    const text = "one\ntwo | 2\n\nlast";
+    for (const size of [1, 2, 3, 5, 100]) {
+      const taken: string[] = [];
+      const lines = byLine((line) => taken.push(line));
+      for (const piece of text.match(new RegExp(`[\\s\\S]{1,${size}}`, "g"))!) lines.push(piece);
+      expect(taken).toEqual(["one", "two | 2", ""]);
+      lines.end();
+      expect(taken).toEqual(["one", "two | 2", "", "last"]);
+    }
+  });
+
+  it("ends with an empty line when the text ended with a line break or never came", () => {
+    const taken: string[] = [];
+    byLine((line) => taken.push(line)).end();
+    const lines = byLine((line) => taken.push(line));
+    lines.push("one\n");
+    lines.end();
+    expect(taken).toEqual(["", "one", ""]);
   });
 });

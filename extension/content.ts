@@ -1,4 +1,5 @@
-import type { CheckRequest, Permit, Shortcut, Verdict } from "./background";
+import type { CheckRequest, Shortcut, Verdict } from "./messages";
+import { overlays } from "./overlays";
 
 const appName = "Unfographic";
 const button = document.createElement("button");
@@ -10,19 +11,11 @@ button.style.cssText =
 document.documentElement.append(button);
 
 const lookEvery = 400;
-const maxKept = 4;
-const maxFrames = 8;
-
-type Overlay = { backdrop: HTMLElement; frame: HTMLIFrameElement; ready: Promise<unknown>; done: boolean };
-
-const kept = new Map<string, Overlay>();
-const started = new Set<string>();
 let hovered: HTMLImageElement | null = null;
 let pointer: { x: number; y: number } | null = null;
 let lastTarget: EventTarget | null = null;
 const verdicts = new Map<string, Verdict | "checking">();
 let lastSeen = new Set<string>();
-let closeOpen: (() => void) | null = null;
 let cutOff = false;
 
 function sizedUrl(image: HTMLImageElement, name: string): string {
@@ -66,11 +59,11 @@ async function judge(image: HTMLImageElement) {
   verdicts.set(url, "checking");
   const verdict = !connected() ? "unknown" : ((await chrome.runtime.sendMessage({ check: sizedUrl(image, "small"), image: url, post: postOf(image) } satisfies CheckRequest).catch(() => "unknown")) as Verdict);
   verdicts.set(url, verdict);
-  if (!closeOpen) follow();
+  if (!overlay.shown()) follow();
 }
 
 function lookAround() {
-  if (document.visibilityState !== "visible" || closeOpen || cutOff) return;
+  if (document.visibilityState !== "visible" || overlay.shown() || cutOff) return;
   const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')].filter((image) => bigEnough(image) && mostlyVisible(image));
   const seen = new Set(images.map(largeUrl));
   for (const image of images) {
@@ -78,7 +71,7 @@ function lookAround() {
     if (!lastSeen.has(url)) continue;
     const verdict = verdicts.get(url);
     if (!verdict) void judge(image);
-    if (verdict === "chart" && !started.has(url)) prepare(url, postOf(image));
+    if (verdict === "chart" && !overlay.started(url)) overlay.prepare(url, postOf(image));
   }
   lastSeen = seen;
   follow();
@@ -113,87 +106,15 @@ function theme(): "dark" | "light" {
   return red * 0.3 + green * 0.6 + blue * 0.1 < 128 ? "dark" : "light";
 }
 
-const allow = (permit: string, clicked: boolean) => chrome.runtime.sendMessage({ permit, clicked } satisfies Permit);
-
-// A failed overlay can be retried, so observe later outcomes until it is evicted.
-window.addEventListener("message", (event) => {
-  if (event.data !== "skim-start" && event.data !== "skim-done" && event.data !== "skim-nothing") return;
-  for (const [url, overlay] of kept) {
-    if (event.source !== overlay.frame.contentWindow) continue;
-    overlay.done = event.data !== "skim-start";
-    if (!overlay.done) return;
-    if (event.data === "skim-nothing") verdicts.set(url, "not-a-chart");
+const overlay = overlays({
+  appName,
+  theme,
+  onOutcome(url, nothing) {
+    if (nothing) verdicts.set(url, "not-a-chart");
     else if (verdicts.get(url) === "not-a-chart") verdicts.set(url, "unknown");
-    if (!closeOpen) follow();
-    return;
-  }
+    if (!overlay.shown()) follow();
+  },
 });
-
-function prepare(imageUrl: string, post: string | null): Overlay {
-  const existing = kept.get(imageUrl);
-  if (existing) {
-    kept.delete(imageUrl);
-    kept.set(imageUrl, existing);
-    return existing;
-  }
-  started.add(imageUrl);
-  const backdrop = document.createElement("div");
-  backdrop.setAttribute("role", "dialog");
-  backdrop.setAttribute("aria-label", appName);
-  backdrop.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:rgba(0,0,0,.6)";
-  const frame = document.createElement("iframe");
-  const ready = new Promise<void>((resolve) => {
-    const message = (event: MessageEvent) => {
-      if (event.source !== frame.contentWindow || event.data !== "skim-ready") return;
-      window.removeEventListener("message", message);
-      resolve();
-    };
-    window.addEventListener("message", message);
-  });
-  void allow(imageUrl, false).then(() => { frame.src = chrome.runtime.getURL("reader.html") + "#" + new URLSearchParams({ image: imageUrl, theme: theme(), ...(post ? { post } : {}) }); });
-  frame.title = appName;
-  frame.allow = "clipboard-write";
-  frame.style.cssText = "width:min(1240px,calc(100vw - 48px));height:calc(100vh - 48px);border:0;border-radius:12px;color-scheme:" + theme() + ";background:" + (theme() === "dark" ? "#1b1b1b" : "#fff");
-  backdrop.append(frame);
-  backdrop.addEventListener("click", (event) => { if (event.target === backdrop) closeOpen?.(); });
-  document.documentElement.append(backdrop);
-  const overlay: Overlay = { backdrop, frame, ready, done: false };
-  kept.set(imageUrl, overlay);
-  for (const [url, old] of kept) {
-    if (kept.size <= maxKept) break;
-    if (url === imageUrl || (!old.done && kept.size <= maxFrames)) continue;
-    old.backdrop.remove();
-    kept.delete(url);
-  }
-  return overlay;
-}
-
-function open(imageUrl: string, post: string | null) {
-  closeOpen?.();
-  const { backdrop, frame, ready } = prepare(imageUrl, post);
-  const before = document.activeElement;
-  const message = (event: MessageEvent) => {
-    if (event.data === "skim-close" && [frame, ...[...kept.values()].map((overlay) => overlay.frame)].some(({ contentWindow }) => contentWindow === event.source)) closeOpen?.();
-  };
-  const key = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.stopPropagation();
-    closeOpen?.();
-  };
-  closeOpen = () => {
-    backdrop.style.display = "none";
-    window.removeEventListener("message", message);
-    document.removeEventListener("keydown", key, true);
-    closeOpen = null;
-    if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
-  };
-  window.addEventListener("message", message);
-  document.addEventListener("keydown", key, true);
-  backdrop.style.display = "grid";
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
-  frame.focus();
-  void Promise.all([ready, allow(imageUrl, true)]).then(() => frame.contentWindow?.postMessage("skim-open", chrome.runtime.getURL("")));
-}
 
 function place(image: HTMLImageElement) {
   connected();
@@ -236,7 +157,7 @@ document.documentElement.addEventListener("mouseleave", () => {
   pointer = null;
   follow();
 });
-document.addEventListener("focusin", () => { if (!closeOpen) follow(); }, { capture: true, passive: true });
+document.addEventListener("focusin", () => { if (!overlay.shown()) follow(); }, { capture: true, passive: true });
 document.addEventListener(
   "scroll",
   () => {
@@ -254,7 +175,7 @@ function read(image: HTMLImageElement | null) {
   if (!image || !connected()) return;
   const [url, post] = [largeUrl(image), postOf(image)];
   hide();
-  open(url, post);
+  overlay.open(url, post);
 }
 
 button.addEventListener("click", (event) => {
@@ -265,7 +186,7 @@ button.addEventListener("click", (event) => {
 });
 chrome.runtime.onMessage.addListener((message) => {
   if ((message as Shortcut).shortcut !== "read") return false;
-  if (closeOpen) closeOpen();
+  if (overlay.shown()) overlay.close();
   else read(hovered ?? [focusedImage(), nearestImage()].find((image) => image && verdicts.get(largeUrl(image)) !== "not-a-chart") ?? null);
   return false;
 });

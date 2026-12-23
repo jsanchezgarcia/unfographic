@@ -1,17 +1,15 @@
-import { loadLocal, saveLocal } from "./storage";
+import { loadLocal, removeLocal, saveLocal } from "./storage";
 import { storeBuild } from "./store";
 import { ask, type Model } from "../src/core/ask";
 import { base64 } from "../src/core/base64";
 import { chartQuestion } from "../src/core/chart-check";
-import type { Account } from "./chatgpt";
 import { baseUrl } from "./openrouter";
 
 type Preference = "aheadOpenRouter" | "aheadChatGPT" | "aheadOwner";
-type Stored = Partial<Record<Preference | "ahead", boolean>> & { openrouter?: string; chatgpt?: Account; key?: string };
 export type Settings = { openrouter?: string; chatgpt: boolean; key?: string; ahead: boolean; preference: Preference | null };
 
 export async function settings(): Promise<Settings> {
-  const stored: Stored = await loadLocal(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
+  const stored = await loadLocal(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
   const { openrouter } = stored;
   const key = storeBuild ? undefined : stored.key;
   const chatgpt = !storeBuild && Boolean(stored.chatgpt?.tokens);
@@ -20,7 +18,7 @@ export async function settings(): Promise<Settings> {
   if (stored.ahead !== undefined) {
     const previous = preference ?? (stored.ahead ? null : "aheadOpenRouter");
     if (previous && stored[previous] === undefined) await saveLocal({ [previous]: stored.ahead });
-    await chrome.storage.local.remove("ahead");
+    await removeLocal("ahead");
   }
   return { openrouter, chatgpt, key, ahead, preference };
 }

@@ -19,7 +19,7 @@ export async function installId(): Promise<string> {
 }
 
 export async function sharedLinks(): Promise<SharedLink[]> {
-  const { links = [] } = (await loadLocal("links")) as { links?: SharedLink[] };
+  const { links = [] } = await loadLocal("links");
   return links.filter(({ expires }) => expires > Date.now());
 }
 
