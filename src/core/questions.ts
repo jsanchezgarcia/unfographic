@@ -30,6 +30,39 @@ const once = <T>(make: () => T) => {
   return () => (made ??= make());
 };
 
+export async function askIf(ask: Asker, wanted: Promise<boolean>, kind: Kind, { onText, signal, ...question }: Question & { onText: (text: string) => void; signal: AbortSignal }) {
+  const unwanted = new AbortController();
+  let open = false;
+  let held = "";
+  const opened = wanted.then((yes) => {
+    if (!yes) return unwanted.abort();
+    open = true;
+    onText(held);
+  });
+  const reply = await ask(kind, { ...question, signal: AbortSignal.any([signal, unwanted.signal]), onText: (text) => (open ? onText(text) : (held += text)) });
+  await opened;
+  unwanted.signal.throwIfAborted();
+  return reply;
+}
+
+export function failurePolicy(quiet?: boolean) {
+  const missed: string[] = [];
+  const miss = (kind: Kind, error: unknown) => {
+    if (error instanceof Error && error.name === "AbortError") return null;
+    if (questions[kind].failure === "missed") missed.push(kind);
+    if (!quiet) console.error(error instanceof Error ? error.message : error);
+    return null;
+  };
+  const settle = <T>(kind: Kind, work: Promise<T>, stop?: AbortSignal): Promise<T | null> =>
+    work.catch((error: unknown) => {
+      const { failure } = questions[kind];
+      if (stop?.aborted || failure === "ignored") return null;
+      if (failure === "fatal") throw error;
+      return miss(kind, error);
+    });
+  return { missed, miss, settle };
+}
+
 export function askerFor(model: Model, { image, detail, mime }: Pictures): Asker {
   const urlOf = (bytes: Uint8Array) => "data:" + mime + ";base64," + base64(bytes);
   const whole = once(() => urlOf(image));
