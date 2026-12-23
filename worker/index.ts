@@ -1,4 +1,4 @@
-import { appName, tagline } from "../src/core/brand";
+import { appName, exampleId, tagline } from "../src/core/brand";
 import { base64 } from "../src/core/base64";
 import { Budget } from "../src/core/budget";
 import { chartQuestion } from "../src/core/chart-check";
@@ -322,7 +322,7 @@ async function previewTags(env: Env, origin: string, id: string | null, link: Li
 async function page(request: Request, env: Env, { visitor, status = 200, id = null, link = null }: { visitor: boolean; status?: number; id?: string | null; link?: Link | null }): Promise<Response> {
   const { origin } = new URL(request.url);
   const asset = await env.ASSETS!.fetch(new Request(origin + "/"));
-  const tags = (await previewTags(env, origin, id, link)) + (visitor ? '\n    <meta name="visitor" content="yes" />' : "");
+  const tags = (await previewTags(env, origin, id, link)) + (visitor ? '\n    <meta name="visitor" content="yes" />' : "") + (visitor && status === 200 && new URL(request.url).pathname === "/" ? `\n    <link rel="preload" as="fetch" href="/api/r/${exampleId}" crossorigin />\n    <link rel="preload" as="image" href="/api/r/${exampleId}/image" />` : "");
   const html = (await asset.text()).replace(/<title>.*?<\/title>/, () => tags);
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
