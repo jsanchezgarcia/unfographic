@@ -228,7 +228,7 @@ async function freeRead(request: Request, env: Env, context: Context): Promise<R
       console.error("A free read failed" + (error instanceof ExtractError && error.status ? " with status " + error.status : "") + ".");
       failure = spent ? { error: freeReadsUsedUp, usedUp: true } : { error: "The image couldn't be read. Try again." };
     }
-    const used = await askLedger<number>(env.LEDGER, { ask: "finish-free", read, person, refund: freeReadDollars - budget.close(), worked: !failure });
+    const used = await askLedger<number>(env.LEDGER, { ask: "finish-free", read, person, held: freeReadDollars, refund: freeReadDollars - budget.close(), worked: !failure });
     send(failure ?? { done: true, left: Math.max(0, freeReads - used), ...(partial ? { partial } : {}) });
   }, context);
 }

@@ -155,6 +155,25 @@ describe("free reads", () => {
     expect(spentOf(unknown)).toBeLessThanOrEqual(0.15);
   });
 
+  it("gives back the hold of a read that was cut off, and charges its real cost if it finishes late", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const env = fakeEnv();
+    let resume = () => {};
+    stubModel({ until: new Promise<void>((resolve) => void (resume = resolve)) });
+    const cutOff = call(post(), env);
+    await vi.waitFor(() => expect(spentOf(env)).toBeCloseTo(0.15, 8));
+    env.restart();
+    vi.setSystemTime(Date.now() + 301_000);
+    const { sent } = stubModel();
+    expect(await read(env, { who: 2 })).toEqual({ done: true, left: 4 });
+    expect(spentOf(env)).toBeCloseTo(sent.length * 0.001, 8);
+    const before = spentOf(env);
+    resume();
+    expect(await last(await cutOff)).toMatchObject({ done: true });
+    expect(spentOf(env)).toBeGreaterThan(before);
+    expect(spentOf(env)).toBeLessThan(before + 0.15);
+  });
+
   it("stops an image made to be expensive", async () => {
     const env = fakeEnv();
     const outline = ["list", ...Array.from({ length: 500 }, (_, index) => `Part ${index} | 50 | | `)].join("\n");

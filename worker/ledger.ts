@@ -9,7 +9,7 @@ type Question =
   | { ask: "spend"; kind: "check" | "chart"; limit: number }
   | { ask: "claim-link"; person: string; network: string; limits: { person: number; network: number; day: number } }
   | { ask: "claim-free"; read: string; person: string; network: string; dollars: number; limits: FreeLimits }
-  | { ask: "finish-free"; read: string; person: string; refund: number; worked: boolean };
+  | { ask: "finish-free"; read: string; person: string; held: number; refund: number; worked: boolean };
 
 export type FreeLimits = { person: number; network: number; day: number; dollars: number };
 
@@ -27,8 +27,7 @@ export class Ledger {
   private reading = new Map<string, number>();
   private finished = new Map<string, { at: number; result: string }>();
 
-  private free = { dollars: 0, reads: {} as Record<string, number> };
-  private freeReading = new Map<string, { at: number; person: string }>();
+  private free = { dollars: 0, reads: {} as Record<string, number>, holds: {} as Record<string, { at: number; person: string; dollars: number }> };
 
   constructor(private state: State) {}
 
@@ -39,7 +38,7 @@ export class Ledger {
       const free = await this.state.storage.get<typeof this.free>("free");
       if (!this.loaded) {
         if (stored) ({ day: this.day, spent: this.spent } = stored);
-        if (free) this.free = free;
+        if (free) this.free = { ...free, holds: free.holds ?? {} };
         this.loaded = true;
       }
     }
@@ -83,8 +82,8 @@ export class Ledger {
     }
     if (question.ask === "claim-free") {
       const { read, person, network, dollars, limits } = question;
-      for (const [id, { at }] of this.freeReading) if (now - at > freeClaimKept) this.freeReading.delete(id);
-      const running = [...this.freeReading.values()].filter((reading) => reading.person === person).length;
+      this.releaseStale(now);
+      const running = Object.values(this.free.holds).filter((hold) => hold.person === person).length;
       const allowed =
         (this.free.reads[person] ?? 0) + running < limits.person &&
         (this.spent["free:" + network] ?? 0) < limits.network &&
@@ -92,19 +91,29 @@ export class Ledger {
         this.spend("free", limits.day);
       if (!allowed) return false;
       this.spend("free:" + network, limits.network);
-      this.freeReading.set(read, { at: now, person });
+      this.free.holds[read] = { at: now, person, dollars };
       this.free.dollars += dollars;
       this.keepFree();
       return true;
     }
     if (question.ask === "finish-free") {
-      this.freeReading.delete(question.read);
-      this.free.dollars -= question.refund;
+      this.releaseStale(now);
+      // A read that outlived its hold was refunded in full, so charge what it cost.
+      this.free.dollars += this.free.holds[question.read] ? -question.refund : question.held - question.refund;
+      delete this.free.holds[question.read];
       if (question.worked) this.free.reads[question.person] = (this.free.reads[question.person] ?? 0) + 1;
       this.keepFree();
       return this.free.reads[question.person] ?? 0;
     }
     return this.spend(question.kind, question.limit);
+  }
+
+  private releaseStale(now: number) {
+    for (const [read, hold] of Object.entries(this.free.holds)) {
+      if (now - hold.at <= freeClaimKept) continue;
+      this.free.dollars -= hold.dollars;
+      delete this.free.holds[read];
+    }
   }
 
   private keepFree() {
