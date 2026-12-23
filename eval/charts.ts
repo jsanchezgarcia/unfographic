@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
-const service = process.env.UNFOGRAPHIC_SERVICE ?? "https://skim.juansg-eng.workers.dev";
+const service = process.env.UNFOGRAPHIC_SERVICE ?? "https://unfographic.com";
 const key = process.env.UNFOGRAPHIC_ACCESS_KEY;
 if (!key) {
   console.error("Set UNFOGRAPHIC_ACCESS_KEY to the site's access key.");

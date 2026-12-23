@@ -30,7 +30,7 @@
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
-    "https://skim.juansg-eng.workers.dev/*",
+    "https://unfographic.com/*",
     "https://pbs.twimg.com/*",
     "https://api.openai.com/*"
   ],

@@ -1,10 +1,9 @@
 import { loadLocal, saveLocal } from "./storage";
 import { installHeader } from "../src/core/free";
 import { linkDays, linkIdOf, makeLink, removeLink } from "../src/core/links";
+import { service } from "../src/core/brand";
 import type { ReadError } from "../src/core/client";
 import type { Extraction } from "../src/core/schema";
-
-export const service = "https://skim.juansg-eng.workers.dev";
 
 export type SharedLink = { image: string; id: string; secret: string; title: string; expires: number; pending?: boolean };
 

@@ -4,7 +4,7 @@ import { readFile, writeFile, readdir } from "node:fs/promises";
 const root = "dist-store/";
 const manifest = JSON.parse(await readFile(root + "manifest.json", "utf8"));
 manifest.permissions = ["storage", "identity"];
-manifest.host_permissions = ["https://skim.juansg-eng.workers.dev/*", "https://pbs.twimg.com/*"];
+manifest.host_permissions = ["https://unfographic.com/*", "https://pbs.twimg.com/*"];
 delete manifest.optional_host_permissions;
 manifest.content_scripts[0].matches = ["https://x.com/*"];
 manifest.web_accessible_resources = [{ resources: ["reader.html"], matches: ["https://x.com/*"] }];

@@ -2,7 +2,8 @@ import { loadLocal, removeLocal, saveLocal } from "./storage";
 import { storeBuild } from "./store";
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
-import { service, sharedLinks, unshare } from "./links";
+import { sharedLinks, unshare } from "./links";
+import { service } from "../src/core/brand";
 import { allowance, connect, keyPage } from "./openrouter";
 import "../src/web/web.css";
 
