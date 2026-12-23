@@ -54,7 +54,7 @@ async function check(imageUrl: string): Promise<Verdict> {
   const picture = await fetch(imageUrl);
   if (!picture.ok) return "unknown";
   const small = await shrink(await picture.blob());
-  const model = await ownModel(chosen, storeBuild ? async () => null : refreshedToken);
+  const model = await ownModel(chosen, refreshedToken);
   const chart = model ? await looksLikeChart(model, small) : key ? await askService(key, small) : null;
   if (chart === null) return "unknown";
   const verdict: Verdict = chart ? "chart" : "not-a-chart";
@@ -67,7 +67,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (!storeBuild && (message as { chatgpt?: string }).chatgpt === "token") {
+  if ((message as { chatgpt?: string }).chatgpt === "token") {
     if (sender.origin !== location.origin) return false;
     void refreshedToken().then((token) => reply({ token }), (error: unknown) => reply({ error: String(error) }));
     return true;

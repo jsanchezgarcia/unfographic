@@ -6,7 +6,7 @@ Try an example at https://unfographic.com.
 
 ## Unlisted release candidate
 
-Run `pnpm build:store` and package the contents of `dist-store` only. The store variant supports free reads and OpenRouter on x.com. Automatic checks require opt-in. The owner and experimental ChatGPT paths are excluded. See [submission notes](store/listing.md) for release gates. A different extension ID starts with separate storage. Remove unwanted links in the original installation before switching. The instructions and defaults below describe the developer build.
+Run `pnpm build:store` and package the contents of `dist-store` only. The store variant supports free reads, OpenRouter and ChatGPT on x.com. Automatic checks require opt-in. The owner path is excluded. See [submission notes](store/listing.md) for release gates. A different extension ID starts with separate storage. Remove unwanted links in the original installation before switching. The instructions and defaults below describe the developer build.
 
 ## Install
 
@@ -32,7 +32,7 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 - **No account:** nothing is sent until you click. Each click uses a free read. The image goes through Unfographic's server, which does not store it.
 - **Access key:** if you run the server, add `#owner` to the extension settings URL to enter your key. The server stores results and a copy of every chart it sees.
 
-Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. They are not encrypted on disk. The full policy is at https://unfographic.com/privacy.
+Your OpenRouter key and ChatGPT sign-in are stored in Chrome's extension storage, which web pages cannot read. The store build encrypts them on disk. The developer build does not. The full policy is at https://unfographic.com/privacy.
 
 ## Shared links
 

@@ -1,4 +1,3 @@
-import { storeBuild } from "./store";
 import { type PreparedImage, ReadError } from "../src/core/client";
 import { ExtractError } from "../src/core/ask";
 import { nothingFound, nothingToList } from "../src/core/extract";
@@ -32,9 +31,9 @@ function reason({ status, message }: ExtractError): string {
 
 export function explain(error: ExtractError, onPlan: boolean | undefined): ReadError {
   const { status, message } = error;
-  if (status === 401) return new ReadError((!storeBuild && onPlan ? "ChatGPT" : "OpenRouter") + " no longer accepts this connection.", "refused", reason(error));
-  if (!storeBuild && onPlan && status === 429) return new ReadError("You've reached your ChatGPT plan's limit for now.", "limit", reason(error));
-  if (!storeBuild && onPlan && status === 403) return new ReadError("This ChatGPT account can't be used here. Connect OpenRouter instead.", "failed", reason(error));
+  if (status === 401) return new ReadError((onPlan ? "ChatGPT" : "OpenRouter") + " no longer accepts this connection.", "refused", reason(error));
+  if (onPlan && status === 429) return new ReadError("You've reached your ChatGPT plan's limit for now.", "limit", reason(error));
+  if (onPlan && status === 403) return new ReadError("This ChatGPT account can't be used here. Connect OpenRouter instead.", "failed", reason(error));
   if (status === 402 || (status === 403 && /limit/i.test(message))) return new ReadError("Your OpenRouter credit or spending cap has run out.", "limit", reason(error));
   return new ReadError(status === 429 ? "OpenRouter is busy. Try again in a moment." : "The image couldn't be read. Try again.", "failed", reason(error));
 }
@@ -76,12 +75,12 @@ async function readOnce(on: ReadOnX, chosen: Settings, ahead: boolean, onState: 
     } catch (error) {
       if (error instanceof ReadError && error.kind === "nothing") await on.keep(latest.extraction);
       if (!(error instanceof ExtractError)) throw error;
-      if (!storeBuild && error.status === 401 && model.chatgptPlan) await on.endSession(model.apiKey);
+      if (error.status === 401 && model.chatgptPlan) await on.endSession(model.apiKey);
       throw explain(error, model.chatgptPlan);
     }
     return null;
   }
-  if (!storeBuild && chatgpt) throw new ReadError("ChatGPT no longer accepts this connection.", "refused");
+  if (chatgpt) throw new ReadError("ChatGPT no longer accepts this connection.", "refused");
   if (key) {
     const headers = { authorization: "Bearer " + key, ...(ahead ? { "x-skim-hover": "1" } : {}) };
     const { id } = await runRead(sources.remote(prepared, { service: on.service, headers }), onState).catch((error: unknown) => {

@@ -67,3 +67,10 @@ it("leaves records as they are outside the store build, and removes one by name"
   await removeLocal("openrouter");
   expect(await loadLocal(["openrouter", "sharing"])).toEqual({ sharing: true });
 });
+
+it("seals the ChatGPT sign-in on disk", async () => {
+  const chatgpt = { clientId: "client", subject: "person", email: "you@example.com", idToken: "id-token", tokens: { access: "access-secret", refresh: "refresh-secret", expiresAt: 1 } };
+  await (await fresh()).saveLocal({ chatgpt });
+  expect(JSON.stringify(values)).not.toMatch(/secret|example\.com|id-token/);
+  expect((await (await fresh()).loadLocal("chatgpt")).chatgpt).toEqual(chatgpt);
+});

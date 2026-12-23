@@ -22,7 +22,7 @@ type Local = {
   freeLeft: number;
   sharing: boolean;
 };
-const sensitive: ReadonlySet<string> = new Set<keyof Local>(["openrouter", "key", "reads", "links", "install"]);
+const sensitive: ReadonlySet<string> = new Set<keyof Local>(["openrouter", "key", "chatgpt", "chatgptHost", "reads", "links", "install"]);
 
 // The store distribution has its own extension ID. Never reuse unpacked profile data.
 // A non-exportable Web Crypto key protects individual records, not a compromised profile.

@@ -1,4 +1,3 @@
-import { storeBuild } from "./store";
 import { StrictMode, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import truth from "../fixtures/rainy-sunday/truth.json";
@@ -26,7 +25,7 @@ function Welcome() {
           <p className="actions"><a className="button main" href="https://x.com" target="_blank" rel="noreferrer">Open X</a> <span className="aside">If X is open, refresh the tab.</span></p>
           <p className="aside">No mouse? Move to a post with the keyboard and press Alt+Shift+U.</p>
           <h2>Read up to {freeReads} charts on X for free</h2>
-          <p>For more, <a href="options.html" target="_blank">connect OpenRouter{!storeBuild && " or ChatGPT"}</a>.</p>
+          <p>For more, <a href="options.html" target="_blank">connect your paid ChatGPT plan or OpenRouter</a>.</p>
           <p>Clicking Unfographic sends the image through our server to OpenRouter and its AI provider for a free read. <a href={service + "/privacy"} target="_blank" rel="noreferrer">Privacy policy</a></p>
         </section>
         <figure className="try">

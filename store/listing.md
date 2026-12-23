@@ -4,7 +4,7 @@ Use only the store build. Hold submission until the updated privacy policy is li
 
 ## Listing
 
-**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (draft created, not submitted)
+**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (0.8.5 submitted for review on December 23, 2026. 0.9.0 adds ChatGPT.)
 
 **Title**  Unfographic
 
@@ -20,11 +20,11 @@ Try the included example without an account. AI can miss labels or place markers
 
 Up to five free reads per installation are available while shared limits allow. Clicking sends the image through our Cloudflare service to OpenRouter and its AI provider. We use a random installation ID and a daily code derived from your IP address to limit use. Our service does not save free images or results during a read.
 
-For more reads, connect OpenRouter and set a spending cap. Your browser sends images directly to OpenRouter for AI processing under your account. Automatic checks start off. If you switch on “Read charts as I scroll”, large images in X posts, including photos and screenshots, can be sent and billed without a click.
+For more reads, sign in with a ChatGPT Plus or Pro plan, or connect OpenRouter and set a spending cap. ChatGPT reads count toward your plan’s limits. Your browser sends images directly to OpenAI or OpenRouter for AI processing under your account. Automatic checks start off. If you switch on “Read charts as I scroll”, large images in X posts, including photos and screenshots, can be sent without a click, using your plan or credits.
 
 The extension keeps recent results and connection details on your device. Copy as table copies locally. Copy link publishes the result, image address and post address for anyone with the link. After the first confirmation, each Copy link publishes immediately. Links expire after 90 days. Remove them earlier in settings before uninstalling. Only share material you have permission to publish.
 
-Independent open-source project. Unaffiliated with X or OpenRouter.
+Independent open-source project. Unaffiliated with X, OpenAI or OpenRouter.
 
 [Demo](https://unfographic.com/r/b83f43a5a1d056423f99) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://unfographic.com/privacy)
 
@@ -39,16 +39,19 @@ Single purpose — turn infographics in X posts into searchable, sortable lists 
 | https://x.com/* | The content script places the button on qualifying post images and embeds the packaged reader. |
 | https://pbs.twimg.com/* | Retrieve the source image from X’s media host for processing. |
 | https://unfographic.com/* | Request free reads and create or delete public links. |
+| declarativeNetRequestWithHostAccess | During a ChatGPT sign-in the user starts, stop the browser from loading the 127.0.0.1 address OpenAI returns to, so the extension can read the result. The rule is removed when sign-in ends. |
+| https://auth.openai.com/* and http://127.0.0.1/* (optional) | Requested when the user presses Connect ChatGPT and removed when sign-in ends. |
+| https://api.openai.com/* (optional) | Requested when the user presses Connect ChatGPT. Send images the user reads under their own ChatGPT plan. Removed on disconnect. |
 
 Remote code — No. The package includes the UI and logic. AI responses are parsed as data.
 
-Declare website content, web history (image and post URLs), authentication information (OpenRouter key and link deletion secret), location (IP processing), and personally identifiable information (persistent installation identifier). Disclose provider usage and remaining spending cap under financial information if applicable to the dashboard wording. No separate interaction tracking, health or private message feature. Disclose that images may contain sensitive content. Review the live form and processor terms before certifying no sale, unrelated transfer or credit use. Do not certify on behalf of a processor without checking.
+Declare website content, web history (image and post URLs), authentication information (OpenRouter key, ChatGPT sign-in and link deletion secret), location (IP processing), and personally identifiable information (persistent installation identifier, ChatGPT account email). Disclose provider usage and remaining spending cap under financial information if applicable to the dashboard wording. No separate interaction tracking, health or private message feature. Disclose that images may contain sensitive content. Review the live form and processor terms before certifying no sale, unrelated transfer or credit use. Do not certify on behalf of a processor without checking.
 
 ## Reviewer instructions
 
 Install, then use the yellow Unfographic button on the sample in the welcome tab. Search for nap, clear the search, sort, select two rows and open Summary. Copy as table and paste into a blank sheet. Escape closes the example. Click the extension icon to inspect settings. No credentials, payment, X session or model call needed. Reopen the sample at chrome-extension://lnachgkpkkehpnmkafkpkdfpmdmjgifb/welcome.html. The example uses fixed local data. The public demo shows a completed result.
 
-Live extraction requires a visible infographic in an X post. Hover the image and click Unfographic. Free reads are limited and a signed-in X session may be required. OpenRouter is optional. Do not provide personal credentials in reviewer notes.
+Live extraction requires a visible infographic in an X post. Hover the image and click Unfographic. Free reads are limited and a signed-in X session may be required. OpenRouter and ChatGPT are optional. Do not provide personal credentials in reviewer notes.
 
 ## Submission checklist
 
@@ -69,9 +72,9 @@ pnpm test
 pnpm build
 pnpm build:extension
 pnpm build:store
-(cd dist-store && find . -type f | LC_ALL=C sort | zip -X -q ../Unfographic-0.8.5.zip -@)
-shasum -a 256 Unfographic-0.8.5.zip
-unzip -q Unfographic-0.8.5.zip -d extracted
+(cd dist-store && find . -type f | LC_ALL=C sort | zip -X -q ../Unfographic-0.9.0.zip -@)
+shasum -a 256 Unfographic-0.9.0.zip
+unzip -q Unfographic-0.9.0.zip -d extracted
 node scripts/store-smoke.mjs extracted
 ```
 

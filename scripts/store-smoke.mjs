@@ -61,7 +61,8 @@ async function openChart() {
 try {
   const options = await launch();
   console.log("Chrome", context.browser().version());
-  assert.equal(await options.locator("#plan-button").count(), 0);
+  assert(await options.locator("#plan-button").isVisible());
+  assert.deepEqual((await options.evaluate(() => chrome.permissions.getAll())).origins.filter(origin => /openai|127/.test(origin)), []);
   const failed = await openChart();
   await failed.frameLocator("iframe").getByText("Try again", {exact:true}).waitFor();
   assert.deepEqual(calls, ["/api/free"]);
