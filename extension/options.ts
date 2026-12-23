@@ -1,4 +1,4 @@
-import { loadLocal, saveLocal } from "./storage";
+import { loadLocal, removeLocal, saveLocal } from "./storage";
 import { storeBuild } from "./store";
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
@@ -39,7 +39,7 @@ async function show() {
   find<HTMLAnchorElement>("manage").href = await keyPage(openrouter);
   const used = await allowance(openrouter);
   if (used === "refused") {
-    await chrome.storage.local.remove("openrouter");
+    await removeLocal("openrouter");
     say("OpenRouter no longer accepts this connection. Connect it again.");
     return show();
   }
@@ -108,7 +108,7 @@ if (!storeBuild) {
   });
 }
 find("disconnect").addEventListener("click", async () => {
-  await chrome.storage.local.remove("openrouter");
+  await removeLocal("openrouter");
   say("Disconnected.");
   await show();
 });

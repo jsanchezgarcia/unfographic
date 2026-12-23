@@ -42,3 +42,28 @@ it("reads a record another page sealed after replacing a lost key", async () => 
   expect((await stale.loadLocal("install")).install).toBe("second");
   expect(values.install).toBeDefined();
 });
+
+it("keeps what lasts for the browser session under the names other versions already use", async () => {
+  const kept: Record<string, unknown> = {};
+  vi.stubGlobal("chrome", { storage: { session: {
+    get: async (key: string) => (key in kept ? { [key]: kept[key] } : {}),
+    set: async (changes: Record<string, unknown>) => void Object.assign(kept, changes),
+  } } });
+  const { session } = await fresh();
+  const image = "https://pbs.twimg.com/media/abc?format=jpg&name=large";
+  expect([await session.permit(image), await session.verdict(image), await session.saved("abc")]).toEqual([undefined, undefined, false]);
+  await session.permitFor(image, "click");
+  await session.judged(image, "chart");
+  await session.nowSaved("abc");
+  expect(kept).toEqual({ ["permit:" + image]: "click", [image]: "chart", "saved:abc": "1" });
+  expect([await session.permit(image), await session.verdict(image), await session.saved("abc")]).toEqual(["click", "chart", true]);
+});
+
+it("leaves records as they are outside the store build, and removes one by name", async () => {
+  vi.stubEnv("MODE", "development");
+  const { loadLocal, removeLocal, saveLocal } = await fresh();
+  await saveLocal({ openrouter: "sk-or-plain", sharing: true });
+  expect(values).toEqual({ openrouter: "sk-or-plain", sharing: true });
+  await removeLocal("openrouter");
+  expect(await loadLocal(["openrouter", "sharing"])).toEqual({ sharing: true });
+});

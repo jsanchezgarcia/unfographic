@@ -1,3 +1,4 @@
+import { session } from "./storage";
 import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
@@ -21,13 +22,12 @@ async function save({ image, post }: CheckRequest): Promise<void> {
   if (!key) return;
   const media = /^\/media\/([\w-]+)/.exec(new URL(image).pathname)?.[1];
   if (!media) return;
-  const flag = "saved:" + media;
-  if ((await chrome.storage.session.get(flag))[flag]) return;
+  if (await session.saved(media)) return;
   const picture = await fetch(image);
   if (!picture.ok) return;
   const body = await picture.blob();
   const response = await fetch(service + "/api/charts/" + media + (post ? "?" + new URLSearchParams({ post }) : ""), { method: "POST", headers: { authorization: "Bearer " + key, "content-type": body.type }, body });
-  if (response.ok) await chrome.storage.session.set({ [flag]: "1" });
+  if (response.ok) await session.nowSaved(media);
 }
 
 const pending = new Map<string, Promise<Verdict>>();
@@ -54,8 +54,8 @@ async function check(imageUrl: string): Promise<Verdict> {
   const chosen = await settings();
   const { openrouter, chatgpt, key, ahead } = chosen;
   if ((!openrouter && !chatgpt && !key) || !ahead) return "unknown";
-  const known = (await chrome.storage.session.get(imageUrl))[imageUrl];
-  if (known) return known as Verdict;
+  const known = await session.verdict(imageUrl);
+  if (known) return known;
   const picture = await fetch(imageUrl);
   if (!picture.ok) return "unknown";
   const small = await shrink(await picture.blob());
@@ -63,7 +63,7 @@ async function check(imageUrl: string): Promise<Verdict> {
   const chart = model ? await looksLikeChart(model, small) : key ? await askService(key, small) : null;
   if (chart === null) return "unknown";
   const verdict: Verdict = chart ? "chart" : "not-a-chart";
-  await chrome.storage.session.set({ [imageUrl]: verdict });
+  await session.judged(imageUrl, verdict);
   return verdict;
 }
 
@@ -79,7 +79,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   }
   const { permit, clicked } = message as Permit;
   if (permit?.startsWith("https://pbs.twimg.com/media/")) {
-    void chrome.storage.session.set({ ["permit:" + permit]: clicked ? "click" : "ahead" }).then(() => reply(true));
+    void session.permitFor(permit, clicked ? "click" : "ahead").then(() => reply(true));
     return true;
   }
   const asked = message as CheckRequest;

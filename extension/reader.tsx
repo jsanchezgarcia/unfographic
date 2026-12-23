@@ -1,4 +1,4 @@
-import { loadLocal, saveLocal } from "./storage";
+import { type KeptRead, loadLocal, saveLocal, session } from "./storage";
 import { storeBuild } from "./store";
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -28,7 +28,6 @@ const close = () => window.parent.postMessage("skim-close", "*");
 const clicked = new Promise<void>((resolve) => window.addEventListener("message", (event) => { if (event.source === window.parent && event.data === "skim-open") resolve(); }));
 
 const maxKeptReads = 50;
-type KeptRead = { image: string; extraction: Extraction };
 
 async function keyHeader(): Promise<Record<string, string>> {
   const { key } = await settings();
@@ -37,10 +36,10 @@ async function keyHeader(): Promise<Record<string, string>> {
 
 async function freeReadsLeft(): Promise<number | null> {
   const { openrouter, chatgpt, key } = await settings();
-  return openrouter || chatgpt || key ? null : (((await loadLocal("freeLeft")).freeLeft as number | undefined) ?? freeReads);
+  return openrouter || chatgpt || key ? null : ((await loadLocal("freeLeft")).freeLeft ?? freeReads);
 }
 
-const keptReads = async () => ((await loadLocal("reads")).reads ?? []) as KeptRead[];
+const keptReads = async (): Promise<KeptRead[]> => (await loadLocal("reads")).reads ?? [];
 
 async function keepRead(extraction: Extraction): Promise<void> {
   // The provider has already completed the read. A full disk must not prompt a paid retry.
@@ -53,7 +52,7 @@ async function keepRead(extraction: Extraction): Promise<void> {
 const onX: ReadOnX = {
   service,
   settings,
-  permit: async () => (await chrome.storage.session.get("permit:" + imageUrl))["permit:" + imageUrl] as "ahead" | "click" | undefined,
+  permit: () => session.permit(imageUrl),
   kept: async () => (await keptReads()).find(({ image }) => image === imageUrl)?.extraction,
   keep: keepRead,
   keepLeft: (left) => saveLocal({ freeLeft: left }).catch(() => console.warn("Could not save the remaining count.")),

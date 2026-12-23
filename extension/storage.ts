@@ -1,5 +1,28 @@
 import { base64 } from "../src/core/base64";
+import type { Extraction } from "../src/core/schema";
+import type { Verdict } from "./background";
+import type { Account } from "./chatgpt";
+import type { SharedLink } from "./links";
 import { storeBuild } from "./store";
+
+export type KeptRead = { image: string; extraction: Extraction };
+
+type Local = {
+  openrouter: string;
+  key: string;
+  chatgpt: Account;
+  chatgptHost: string;
+  ahead: boolean;
+  aheadOpenRouter: boolean;
+  aheadChatGPT: boolean;
+  aheadOwner: boolean;
+  reads: KeptRead[];
+  links: SharedLink[];
+  install: string;
+  freeLeft: number;
+  sharing: boolean;
+};
+const sensitive: ReadonlySet<string> = new Set<keyof Local>(["openrouter", "key", "reads", "links", "install"]);
 
 // The store distribution has its own extension ID. Never reuse unpacked profile data.
 // A non-exportable Web Crypto key protects individual records, not a compromised profile.
@@ -40,11 +63,10 @@ function decode(value: string) {
   for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
-const sensitive = new Set(["openrouter", "key", "reads", "links", "install"]);
 
-export async function saveLocal(values: Record<string, unknown>) {
+export async function saveLocal(values: Partial<Local>) {
   if (!storeBuild) return chrome.storage.local.set(values);
-  const records = { ...values };
+  const records: Record<string, unknown> = { ...values };
   for (const [name, value] of Object.entries(values)) {
     if (!sensitive.has(name)) continue;
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -54,9 +76,9 @@ export async function saveLocal(values: Record<string, unknown>) {
   return chrome.storage.local.set(records);
 }
 
-export async function loadLocal(names: string | string[]) {
+export async function loadLocal<Name extends keyof Local>(names: Name | Name[]): Promise<Partial<Pick<Local, Name>>> {
   const records = await chrome.storage.local.get(names);
-  if (!storeBuild) return records;
+  if (!storeBuild) return records as Partial<Pick<Local, Name>>;
   for (const [name, record] of Object.entries(records)) {
     if (!sensitive.has(name)) continue;
     const open = async () => crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(record.iv), additionalData: encode(name) }, await localKey(), decode(record.data));
@@ -74,5 +96,18 @@ export async function loadLocal(names: string | string[]) {
       await chrome.storage.local.remove(name);
     }
   }
-  return records;
+  return records as Partial<Pick<Local, Name>>;
 }
+
+export const removeLocal = (name: keyof Local) => chrome.storage.local.remove(name);
+
+const recalled = async <Value>(name: string) => (await chrome.storage.session.get(name))[name] as Value | undefined;
+
+export const session = {
+  permit: (image: string) => recalled<"ahead" | "click">("permit:" + image),
+  permitFor: (image: string, how: "ahead" | "click") => chrome.storage.session.set({ ["permit:" + image]: how }),
+  verdict: (image: string) => recalled<Verdict>(image),
+  judged: (image: string, verdict: Verdict) => chrome.storage.session.set({ [image]: verdict }),
+  saved: async (media: string) => Boolean(await recalled("saved:" + media)),
+  nowSaved: (media: string) => chrome.storage.session.set({ ["saved:" + media]: "1" }),
+};

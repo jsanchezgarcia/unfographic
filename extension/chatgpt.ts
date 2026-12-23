@@ -1,5 +1,6 @@
 import { appName } from "../src/core/brand";
 import { base64Url } from "./openrouter";
+import { loadLocal, removeLocal, saveLocal } from "./storage";
 
 const auth = "https://auth.openai.com";
 const resource = "https://api.openai.com/v1";
@@ -17,19 +18,19 @@ export class SignInError extends Error {}
 const notAllowed = `You didn't allow ${appName} to use your ChatGPT plan.`;
 
 const locked = <T>(work: () => Promise<T>): Promise<T> => navigator.locks.request("chatgpt", work) as Promise<T>;
-const save = (chatgpt: Account) => chrome.storage.local.set({ chatgpt });
+const save = (chatgpt: Account) => saveLocal({ chatgpt });
 const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
 const bytes = (text: string) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (letter) => letter.charCodeAt(0));
 const decode = (part: string) => JSON.parse(new TextDecoder().decode(bytes(part)));
 
-export const account = async () => (await chrome.storage.local.get("chatgpt")).chatgpt as Account | undefined;
+export const account = async () => (await loadLocal("chatgpt")).chatgpt;
 
 const hostId = () =>
   locked(async () => {
-    const { chatgptHost } = await chrome.storage.local.get("chatgptHost");
-    if (chatgptHost) return chatgptHost as string;
+    const { chatgptHost } = await loadLocal("chatgptHost");
+    if (chatgptHost) return chatgptHost;
     const made = "urn:uuid:" + crypto.randomUUID();
-    await chrome.storage.local.set({ chatgptHost: made });
+    await saveLocal({ chatgptHost: made });
     return made;
   });
 
@@ -161,6 +162,6 @@ export const disconnect = (): Promise<boolean> =>
   locked(async () => {
     const known = await account();
     const revoked = !known?.tokens || (await revoke(known.clientId, known.tokens.refresh));
-    await chrome.storage.local.remove("chatgpt");
+    await removeLocal("chatgpt");
     return revoked;
   });
