@@ -69,7 +69,7 @@
 
 @media (max-width: 1100px) {
   .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 12px; }
-  .hero h1 { font-size: clamp(52px, 13.5vw, 104px); }
+  .hero h1 { font-size: clamp(44px, 12.4vw, 104px); }
   .morph { max-width: 600px; }
 }
 @media (max-width: 980px) {
