@@ -1,6 +1,6 @@
 import { base64 } from "../src/core/base64";
 import type { Extraction } from "../src/core/schema";
-import type { Verdict } from "./background";
+import type { Verdict } from "./messages";
 import type { Account } from "./chatgpt";
 import type { SharedLink } from "./links";
 import { storeBuild } from "./store";

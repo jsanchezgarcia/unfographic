@@ -2,15 +2,10 @@ import { session } from "./storage";
 import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
+import type { CheckRequest, Permit, Shortcut, Verdict } from "./messages";
 
 const service = "https://skim.juansg-eng.workers.dev";
 const longEdge = 512;
-
-export type Verdict = "chart" | "not-a-chart" | "unknown";
-
-export type CheckRequest = { check: string; image: string; post: string | null };
-export type Permit = { permit: string; clicked: boolean };
-export type Shortcut = { shortcut: "read" };
 
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 

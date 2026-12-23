@@ -14,6 +14,7 @@ import { ShareButtons } from "../src/reader/ShareButtons";
 import { ownModel, settings } from "./account";
 import { accessToken, endSession } from "./chatgpt";
 import { installId, linkTo, service } from "./links";
+import type { FromReader, ToReader } from "./messages";
 import { keyPage } from "./openrouter";
 import { keyRefused, type ReadOnX, readOnX } from "./read";
 import "../src/web/web.css";
@@ -23,9 +24,11 @@ const imageUrl = asked.get("image") ?? "";
 const post = asked.get("post");
 const theme = asked.get("theme");
 if (theme === "dark" || theme === "light") document.documentElement.style.colorScheme = theme;
-const close = () => window.parent.postMessage("skim-close", "*");
+const tell = (message: FromReader) => window.parent.postMessage(message, "*");
+const asksToOpen = (event: MessageEvent) => event.source === window.parent && event.data === ("skim-open" satisfies ToReader);
+const close = () => tell("skim-close");
 
-const clicked = new Promise<void>((resolve) => window.addEventListener("message", (event) => { if (event.source === window.parent && event.data === "skim-open") resolve(); }));
+const clicked = new Promise<void>((resolve) => window.addEventListener("message", (event) => { if (asksToOpen(event)) resolve(); }));
 
 const maxKeptReads = 50;
 
@@ -83,7 +86,7 @@ function App() {
   useEffect(() => {
     let current = true;
     failed.current = false;
-    window.parent.postMessage("skim-start", "*");
+    tell("skim-start");
     setExtraction(empty);
     setReading(true);
     setValuesReady(false);
@@ -106,12 +109,12 @@ function App() {
         setFinishing(false);
         setId(done);
         showLeft();
-        window.parent.postMessage("skim-done", "*");
+        tell("skim-done");
       },
       (problem) => {
         if (!current) return;
         failed.current = true;
-        window.parent.postMessage(problem instanceof ReadError && problem.kind === "nothing" ? "skim-nothing" : "skim-done", "*");
+        tell(problem instanceof ReadError && problem.kind === "nothing" ? "skim-nothing" : "skim-done");
         setError(problem instanceof ReadError ? problem : new ReadError("Something went wrong. Try again.", "failed", String(problem).slice(0, 160)));
       },
     );
@@ -121,13 +124,13 @@ function App() {
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) close(); };
     const message = (event: MessageEvent) => {
-      if (event.source !== window.parent || event.data !== "skim-open") return;
+      if (!asksToOpen(event)) return;
       opened.current = true;
       if (failed.current) setAttempt((value) => value + 1);
     };
     window.addEventListener("keydown", key);
     window.addEventListener("message", message);
-    window.parent.postMessage("skim-ready", "*");
+    tell("skim-ready");
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("message", message);
