@@ -44,6 +44,8 @@
 .gripe p { max-width: 60ch; margin: 0 0 14px; font-size: 19px; line-height: 1.5; }
 .gripe p:last-child { margin: 0; }
 .band.wide .stage { grid-column: 1 / -1; margin-top: 12px; }
+.stage[data-in-use="false"] .reader :is(.scroll, .list-tools, .original) { overflow: hidden; }
+.stage .reader :is(.scroll, .original) { overscroll-behavior: auto; }
 .stage { height: min(760px, 86vh); overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
 .sheet { margin: 0; min-width: 0; }

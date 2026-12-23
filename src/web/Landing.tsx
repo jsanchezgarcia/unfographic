@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { appName, exampleId, maker, storeUrl } from "../core/brand";
 import { freeReads } from "../core/free";
 import { linkDays } from "../core/links";
@@ -35,6 +35,13 @@ const Get = () =>
 export function Landing({ load }: { load: (id: string) => Promise<Example | null> }) {
   const [example, setExample] = useState<Example | null>(null);
   useEffect(() => void load(exampleId).then(setExample), [load]);
+  const demo = useRef<HTMLDivElement>(null);
+  const [inUse, setInUse] = useState(false);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => { if (!demo.current?.contains(event.target as Node)) setInUse(false); };
+    addEventListener("pointerdown", outside);
+    return () => removeEventListener("pointerdown", outside);
+  }, []);
   return (
     <div className="landing">
       <header className="masthead">
@@ -68,7 +75,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
         <section className="band wide">
           <h2>Try it on this chart</h2>
           <p className="say">This is the reader the extension opens, with the chart above already read. Search for “pan”, change the sort, or press Compare and pick two rows.</p>
-          <div className="stage">{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
+          <div className="stage" ref={demo} data-in-use={inUse} onPointerDown={() => setInUse(true)} onFocus={() => setInUse(true)}>{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
         </section>
 
         <section className="band">

@@ -74,8 +74,8 @@ export function Morph({ example }: { example: { extraction: Extraction; imageUrl
 
   useEffect(() => {
     if (touched || listed || !image || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const press = setTimeout(() => setPressed(true), 1500);
-    const go = setTimeout(() => { setPressed(false); setListed(true); }, 1680);
+    const press = setTimeout(() => setPressed(true), 900);
+    const go = setTimeout(() => { setPressed(false); setListed(true); }, 1080);
     return () => { clearTimeout(press); clearTimeout(go); };
   }, [touched, listed, image]);
 
