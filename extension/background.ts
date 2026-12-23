@@ -1,3 +1,4 @@
+import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
 
@@ -57,7 +58,7 @@ async function check(imageUrl: string): Promise<Verdict> {
   const picture = await fetch(imageUrl);
   if (!picture.ok) return "unknown";
   const small = await shrink(await picture.blob());
-  const model = await ownModel(chosen, refreshedToken);
+  const model = await ownModel(chosen, storeBuild ? async () => null : refreshedToken);
   const chart = model ? await looksLikeChart(model, small) : key ? await askService(key, small) : null;
   if (chart === null) return "unknown";
   const verdict: Verdict = chart ? "chart" : "not-a-chart";
@@ -66,7 +67,7 @@ async function check(imageUrl: string): Promise<Verdict> {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if ((message as { chatgpt?: string }).chatgpt === "token") {
+  if (!storeBuild && (message as { chatgpt?: string }).chatgpt === "token") {
     if (sender.origin !== location.origin) return false;
     void refreshedToken().then((token) => reply({ token }), (error: unknown) => reply({ error: String(error) }));
     return true;
@@ -83,7 +84,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!verdict) {
     verdict = check(imageUrl).catch((): Verdict => "unknown").finally(() => pending.delete(imageUrl));
     pending.set(imageUrl, verdict);
-    void verdict.then((found) => (found === "chart" ? save(asked) : undefined)).catch(() => {});
+    void verdict.then((found) => (!storeBuild && found === "chart" ? save(asked) : undefined)).catch(() => {});
   }
   void verdict.then(reply);
   return true;

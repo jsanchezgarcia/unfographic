@@ -49,7 +49,11 @@ export function sortItems(items: PlacedItem[], key: SortKey): PlacedItem[] {
   if (key === "listed") return items;
   const axis = key.startsWith("x") ? "x" : "y";
   const direction = key.endsWith("high") ? -1 : 1;
-  return [...items].sort((a, b) => direction * ((a[axis] ?? 0) - (b[axis] ?? 0)));
+  return [...items].sort((a, b) => {
+    const left = a[axis], right = b[axis];
+    if (left === null) return right === null ? 0 : 1;
+    return right === null ? -1 : direction * (left - right);
+  });
 }
 
 export type Swap = { from: PlacedItem; to: PlacedItem };

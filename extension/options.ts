@@ -1,3 +1,5 @@
+import { loadLocal, saveLocal } from "./storage";
+import { storeBuild } from "./store";
 import { settings } from "./account";
 import { account, connect as connectChatgpt, disconnect as disconnectChatgpt, SignInError } from "./chatgpt";
 import { service, sharedLinks, unshare } from "./links";
@@ -14,17 +16,25 @@ async function show() {
   find("connected").hidden = !openrouter;
   const toggle = find<HTMLInputElement>("ahead");
   toggle.checked = ahead;
-  toggle.onchange = preference ? () => void chrome.storage.local.set({ [preference]: toggle.checked }) : null;
+  toggle.onchange = preference ? () => void saveLocal({ [preference]: toggle.checked }) : null;
   find<HTMLInputElement>("key").value = key ?? "";
   find("scrolling").hidden = !preference;
-  find("owner").hidden = !key && location.hash !== "#owner";
-  find("plan-connect").hidden = chatgpt;
-  find("plan-connected").hidden = !chatgpt;
-  if (chatgpt) {
-    const { email } = (await account()) ?? {};
-    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "Disconnect OpenRouter to use ChatGPT."].filter(Boolean).join(" ");
+  find("owner").hidden = storeBuild || !key && location.hash !== "#owner";
+  if (!storeBuild) {
+    find("default-ahead").textContent = "Automatic checks cost extra and start on by default.";
+    find("plan-connect").hidden = chatgpt;
+    find("plan-connected").hidden = !chatgpt;
+    if (chatgpt) {
+      const { email } = (await account()) ?? {};
+      find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "Disconnect OpenRouter to use ChatGPT."].filter(Boolean).join(" ");
+    }
   }
-  if (!openrouter) return;
+  if (!openrouter) {
+    if (storeBuild) find("default-ahead").textContent = (await loadLocal("aheadOpenRouter")).aheadOpenRouter
+      ? "You previously enabled automatic checks. Confirm your choice when reconnecting."
+      : "Automatic checks are off.";
+    return;
+  }
   find("spent").textContent = "";
   find<HTMLAnchorElement>("manage").href = await keyPage(openrouter);
   const used = await allowance(openrouter);
@@ -64,43 +74,47 @@ async function showLinks() {
 find("connect-button").addEventListener("click", async () => {
   const button = find<HTMLButtonElement>("connect-button");
   button.disabled = true;
+  if (storeBuild && (await loadLocal("aheadOpenRouter")).aheadOpenRouter) {
+    const resume = confirm("Resume sending large images on X, including photos and screenshots, to OpenRouter and its AI provider as you scroll? This uses credits on the account you connect. Cancel to connect with automatic checks off.");
+    if (!resume) await saveLocal({ aheadOpenRouter: false });
+  }
   say("Finish signing in to OpenRouter in the new window.");
   await connect().then(
     () => say("Connected. You can go back to X."),
-    (error: unknown) => {
-      console.error(error);
+    () => {
       say("OpenRouter wasn't connected. Try again.");
     },
   );
   button.disabled = false;
   await show();
 });
-find("plan-button").addEventListener("click", async () => {
-  const button = find<HTMLButtonElement>("plan-button");
-  button.disabled = true;
-  say("Allow the two addresses Chrome asks about. Unfographic needs them only while you sign in. Then sign in to ChatGPT in the tab that opens.");
-  await connectChatgpt().then(
-    () => say("Connected. You can go back to X."),
-    (error: unknown) => {
-      console.error(error);
-      say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
-    },
-  );
-  button.disabled = false;
-  await show();
-});
-find("plan-disconnect").addEventListener("click", async () => {
-  say((await disconnectChatgpt()) ? "Disconnected." : "Disconnected here. You can also remove Unfographic in ChatGPT's settings.");
-  await show();
-});
+if (!storeBuild) {
+  find("plan-button").addEventListener("click", async () => {
+    const button = find<HTMLButtonElement>("plan-button");
+    button.disabled = true;
+    say("Allow the two addresses Chrome asks about. Unfographic needs them only while you sign in. Then sign in to ChatGPT in the tab that opens.");
+    await connectChatgpt().then(
+      () => say("Connected. You can go back to X."),
+      (error: unknown) => {
+        say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
+      },
+    );
+    button.disabled = false;
+    await show();
+  });
+  find("plan-disconnect").addEventListener("click", async () => {
+    say((await disconnectChatgpt()) ? "Disconnected." : "Disconnected here. You can also remove Unfographic in ChatGPT's settings.");
+    await show();
+  });
+}
 find("disconnect").addEventListener("click", async () => {
   await chrome.storage.local.remove("openrouter");
   say("Disconnected.");
   await show();
 });
-find("form").addEventListener("submit", async (event) => {
+if (!storeBuild) find("form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  await chrome.storage.local.set({ key: find<HTMLInputElement>("key").value.trim() });
+  await saveLocal({ key: find<HTMLInputElement>("key").value.trim() });
   say("Saved.");
   await show();
 });

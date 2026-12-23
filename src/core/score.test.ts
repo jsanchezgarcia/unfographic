@@ -80,3 +80,10 @@ describe("scoreExtraction", () => {
     expect(scoreExtraction(truth, predicted)).toMatchObject({ relationshipRecall: 0, relationshipPrecision: 0 });
   });
 });
+
+it("keeps missing positions below both positive and negative readings", () => {
+  const sample = placeItems(truth)[0]!;
+  const items = [null, -1, 1].map(x => ({ ...sample, x }));
+  expect(sortItems(items, "x-high").map(item => item.x)).toEqual([1, -1, null]);
+  expect(sortItems(items, "x-low").map(item => item.x)).toEqual([-1, 1, null]);
+});

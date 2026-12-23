@@ -1,3 +1,5 @@
+import { loadLocal, saveLocal } from "./storage";
+import { storeBuild } from "./store";
 import { ask, type Model } from "../src/core/ask";
 import { base64 } from "../src/core/base64";
 import { chartQuestion } from "../src/core/chart-check";
@@ -9,14 +11,15 @@ type Stored = Partial<Record<Preference | "ahead", boolean>> & { openrouter?: st
 export type Settings = { openrouter?: string; chatgpt: boolean; key?: string; ahead: boolean; preference: Preference | null };
 
 export async function settings(): Promise<Settings> {
-  const stored: Stored = await chrome.storage.local.get(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
-  const { openrouter, key } = stored;
-  const chatgpt = Boolean(stored.chatgpt?.tokens);
+  const stored: Stored = await loadLocal(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
+  const { openrouter } = stored;
+  const key = storeBuild ? undefined : stored.key;
+  const chatgpt = !storeBuild && Boolean(stored.chatgpt?.tokens);
   const preference = openrouter ? "aheadOpenRouter" : chatgpt ? "aheadChatGPT" : key ? "aheadOwner" : null;
-  const ahead = preference ? stored[preference] ?? stored.ahead ?? (preference !== "aheadChatGPT") : false;
+  const ahead = preference ? stored[preference] ?? stored.ahead ?? (preference === "aheadOwner" || (!storeBuild && preference === "aheadOpenRouter")) : false;
   if (stored.ahead !== undefined) {
     const previous = preference ?? (stored.ahead ? null : "aheadOpenRouter");
-    if (previous && stored[previous] === undefined) await chrome.storage.local.set({ [previous]: stored.ahead });
+    if (previous && stored[previous] === undefined) await saveLocal({ [previous]: stored.ahead });
     await chrome.storage.local.remove("ahead");
   }
   return { openrouter, chatgpt, key, ahead, preference };
@@ -26,6 +29,7 @@ export type OwnModel = Model & { split?: boolean };
 
 export async function ownModel({ openrouter, chatgpt }: Settings, chatgptToken: () => Promise<string | null>): Promise<OwnModel | null> {
   if (openrouter) return { model: "anthropic/claude-haiku-5.5", effort: "none", baseUrl, apiKey: openrouter };
+  if (storeBuild) return null;
   const token = chatgpt ? await chatgptToken() : null;
   return token ? { model: "gpt-6-luna", effort: "none", baseUrl: "https://api.openai.com/v1", apiKey: token, chatgptPlan: true, split: true } : null;
 }

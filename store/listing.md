@@ -1,81 +1,76 @@
-# Chrome Web Store listing
+# Unfographic · unlisted release candidate
 
-Text and answers for the developer dashboard. Images are in this folder. The zip to upload is the contents of `dist-extension` after `pnpm build:extension`.
+Use only the store build. Hold submission until the updated privacy policy is live, the production free allowance is confirmed, and live X and provider checks pass. Keep automatic publication off.
 
-## Store listing
+## Listing
 
-**Name:** Unfographic
+**Title**  Unfographic
 
-**Summary** (from the manifest): Turn a crowded infographic on X into a list you can search and sort.
+**Short description**  Turn a crowded infographic on X into a list you can search and sort.
 
-**Category:** Productivity. **Language:** English.
+**Category**  Productivity · English
 
-**Description:**
+**Full description**
 
-> Hover over a chart on X and click Unfographic. Search, sort and filter the list beside the original image.
->
-> Read a short summary, copy the table into a spreadsheet or share a public link. Links expire after 90 days.
->
-> Cost
-> Try up to five charts free. For more, connect an account:
-> - OpenRouter: usually under a cent per chart. You can set a spending cap.
-> - ChatGPT: reads count toward your paid plan’s limits.
->
-> Which images get sent
-> Free reads send images to OpenRouter only when you click. ChatGPT also waits for a click by default.
->
-> “Read charts as I scroll” is on by default for OpenRouter. OpenRouter charges for checking large images, including photos and screenshots. If you turn it off, it stays off when you reconnect.
->
-> Accuracy
-> AI can miss or misplace items. Check numbers against the original, especially estimates marked ~.
->
-> The code is open source: https://github.com/jsanchezgarcia/unfographic
->
-> Unfographic is not affiliated with X, OpenAI or OpenRouter.
+Hover over an infographic in an X post and click Unfographic. Search for an item to find it on the original chart. Sort the list, filter a section, compare two entries or copy the rows into a spreadsheet.
 
-**Homepage:** https://skim.juansg-eng.workers.dev
-**Support:** https://github.com/jsanchezgarcia/unfographic/issues
+Try the included example without an account. AI can miss labels or place markers incorrectly. Check important figures against the image. A ~ marks an estimate.
 
-| Image | File |
-| --- | --- |
-| Store icon, 128x128 | `extension/public/icons/128.png` |
-| Small promo tile, 440x280 | `promo-440x280.png` |
-| Screenshots, 1280x800, in order | `1-list.png`, `2-summary.png`, `3-table.png`, `4-welcome.png`, `5-settings.png` |
+Up to five free reads per installation are available while shared limits allow. Clicking sends the image through our Cloudflare service to OpenRouter and its AI provider. We use a random installation ID and a daily code derived from your IP address to limit use. Our service does not save free images or results during a read.
 
-## Privacy practices
+For more reads, connect OpenRouter and set a spending cap. Your browser sends images directly to OpenRouter for AI processing under your account. Automatic checks start off. If you switch on “Read charts as I scroll”, large images in X posts, including photos and screenshots, can be sent and billed without a click.
 
-**Single purpose:** Turn charts and infographics in X posts into a list the user can search, sort and filter.
+The extension keeps recent results and connection details on your device. Copy as table copies locally. Copy link publishes the result, image address and post address for anyone with the link. After the first confirmation, each Copy link publishes immediately. Links expire after 90 days. Remove them earlier in settings before uninstalling. Only share material you have permission to publish.
 
-| Permission | Justification |
-| --- | --- |
-| `storage` | Saves the user's settings, their OpenRouter or ChatGPT connection, a count of free reads left, their last 50 results and the links they have shared. |
-| `identity` | Opens OpenRouter's sign-in window and receives the result, so the user can connect their account. |
-| `declarativeNetRequestWithHostAccess` | During ChatGPT sign-in, OpenAI returns the user to a 127.0.0.1 address. A temporary rule stops Chrome loading that address, and the extension reads the sign-in code from it. The rule is removed when sign-in ends. |
-| Host: `x.com`, `twitter.com` (content script) | Shows the Unfographic button on images in posts and opens the reader over the page. |
-| Host: `pbs.twimg.com` | Downloads the image the user wants to read. X serves post images from this address. |
-| Host: `skim.juansg-eng.workers.dev` | Unfographic's own server, which handles free reads and shared links. |
-| Host: `api.openai.com` | Sends images to OpenAI when the user has connected ChatGPT. |
-| Optional hosts: `127.0.0.1`, `auth.openai.com` | Requested only when the user clicks Connect ChatGPT, and given back when sign-in ends. |
+Independent open-source project. Unaffiliated with X or OpenRouter.
 
-**Remote code:** No. All code is in the package. The AI services return text, which is shown as data and never run.
+[Demo](https://skim.juansg-eng.workers.dev/r/06017addc489f0c6a6bc) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://skim.juansg-eng.workers.dev/privacy)
 
-**Data collected.** Tick:
+## Dashboard
 
-| Category | Why |
-| --- | --- |
-| Personally identifiable information | The email address on a connected ChatGPT account is shown in the settings. It is stored only on the user's computer. |
-| Authentication information | The OpenRouter key or ChatGPT sign-in. Stored on the user's computer and sent only to that service. |
-| Location | Covers IP addresses. The server uses one to limit free reads and keeps only a keyed hash that changes daily. |
-| Website content | Images from X posts, sent to be read. When the user makes a link, the list, the image's address and the post's address are saved for 90 days. |
+Single purpose — turn infographics in X posts into searchable, sortable lists alongside their source images.
 
-Leave the others unticked. All three certifications apply: data is not sold, not used for unrelated purposes, and not used for creditworthiness or lending.
+| Permission | Need |
+|---|---|
+| storage | Remember the scroll preference, connection, installation and quota state, up to 50 read results and deletion controls for shared links. |
+| identity | Open the user-requested OpenRouter authorization window and receive its extension-specific callback. |
+| https://x.com/* | The content script places the button on qualifying post images and embeds the packaged reader. |
+| https://pbs.twimg.com/* | Retrieve the source image from X’s media host for processing. |
+| https://skim.juansg-eng.workers.dev/* | Request free reads and create or delete public links. |
 
-**Privacy policy:** https://skim.juansg-eng.workers.dev/privacy
+Remote code — No. The package includes the UI and logic. AI responses are parsed as data.
 
-## Notes for the reviewer
+Declare website content, web history (image and post URLs), authentication information (OpenRouter key and link deletion secret), location (IP processing), and personally identifiable information (persistent installation identifier). Disclose provider usage and remaining spending cap under financial information if applicable to the dashboard wording. No separate interaction tracking, health or private message feature. Disclose that images may contain sensitive content. Review the live form and processor terms before certifying no sale, unrelated transfer or credit use. Do not certify on behalf of a processor without checking.
 
-> Try the sample chart on the welcome page without an account. To test on X, sign in to X, hover over a chart and click “Unfographic” at the top right. You can try up to five charts free.
->
-> Without a connected account the button appears on every large image, because nothing is sent until you click. An image with no chart in it shows "We couldn’t find a list"
+## Reviewer instructions
 
-Free reads must be on, with budget left, while the review is open.
+Install, then use the yellow Unfographic button on the sample in the welcome tab. Search for nap, clear the search, sort, select two rows and open Summary. Copy as table and paste into a blank sheet. Escape closes the example. Click the extension icon to inspect settings. No credentials, payment, X session or model call needed. Reopen the sample at chrome-extension://EXTENSION_ID/welcome.html with the assigned ID. The example uses fixed local data. The public demo shows a completed result.
+
+Live extraction requires a visible infographic in an X post. Hover the image and click Unfographic. Free reads are limited and a signed-in X session may be required. OpenRouter is optional. Do not provide personal credentials in reviewer notes.
+
+## Submission checklist
+
+1. Run the tests and build below in a clean checkout. Keep the developer build separate. Check the ZIP root, version, file list and hash. Load its extracted contents in a new Chrome for Testing profile.
+2. Check the public policy against this release, support contact, processor retention and Limited Use terms. Verify live free capacity without changing the budget. Complete live X checks with authorized access.
+3. With owner approval create a dashboard draft, upload the ZIP and record the extension ID. Use the public key to reproduce that ID locally and verify the actual OpenRouter callback, reconnect and revocation before submitting. Never include a private key.
+4. Add the English text, demo, support and policy URLs. Upload icons/128.png from the build, promo-440x280.png and screenshots 1–5 in order. Review the preview.
+5. Complete privacy practices, permission explanations, reviewer instructions, distribution territories and any account declarations. Select Unlisted. Anyone with the link can install it.
+6. Disable automatic publication. Verify the saved draft, exact version, ID, visibility, policy and test instructions. Obtain explicit approval before submitting for review and again before publishing.
+
+## Reproduce
+
+Use Node 24 and pnpm 10.17.1. Install Playwright 1.66.1 in an isolated parent test workspace and its matching Chrome for Testing for the browser smoke test. The smoke test intercepts X, authorization, the Worker and OpenRouter.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm build
+pnpm build:extension
+pnpm build:store
+(cd dist-store && find . -type f | LC_ALL=C sort | zip -X -q ../Unfographic-0.8.5.zip -@)
+shasum -a 256 Unfographic-0.8.5.zip
+unzip -q Unfographic-0.8.5.zip -d extracted
+node scripts/store-smoke.mjs extracted
+```
+
+ZIP timestamps can change the digest between builds. Compare extracted files for content equality.

@@ -1,3 +1,4 @@
+import { loadLocal, saveLocal } from "./storage";
 import { installHeader } from "../src/core/free";
 import { linkDays, linkIdOf, makeLink, removeLink } from "../src/core/links";
 import type { ReadError } from "../src/core/client";
@@ -8,17 +9,21 @@ export const service = "https://skim.juansg-eng.workers.dev";
 export type SharedLink = { image: string; id: string; secret: string; title: string; expires: number; pending?: boolean };
 
 export async function installId(): Promise<string> {
-  const { install = crypto.randomUUID() } = (await chrome.storage.local.get("install")) as { install?: string };
-  await chrome.storage.local.set({ install });
-  return install;
+  return navigator.locks.request("install", async () => {
+    const { install } = await loadLocal("install");
+    if (install) return install;
+    const id = crypto.randomUUID();
+    await saveLocal({ install: id });
+    return id;
+  });
 }
 
 export async function sharedLinks(): Promise<SharedLink[]> {
-  const { links = [] } = (await chrome.storage.local.get("links")) as { links?: SharedLink[] };
+  const { links = [] } = (await loadLocal("links")) as { links?: SharedLink[] };
   return links.filter(({ expires }) => expires > Date.now());
 }
 
-const change = (work: (links: SharedLink[]) => SharedLink[]) => navigator.locks.request("links", async () => chrome.storage.local.set({ links: work(await sharedLinks()) }));
+const change = (work: (links: SharedLink[]) => SharedLink[]) => navigator.locks.request("links", async () => saveLocal({ links: work(await sharedLinks()) }));
 
 export async function linkTo(image: string, post: string | null, extraction: Extraction): Promise<string> {
   const known = (await sharedLinks()).find((link) => link.image === image);

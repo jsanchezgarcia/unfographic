@@ -1,3 +1,4 @@
+import { saveLocal } from "./storage";
 import { appName } from "../src/core/brand";
 import { base64 } from "../src/core/base64";
 
@@ -22,7 +23,7 @@ export async function connect(): Promise<void> {
   });
   const { key } = (await response.json().catch(() => ({}))) as { key?: string };
   if (!response.ok || !key) throw new Error("OpenRouter gave no key (status " + response.status + ").");
-  await chrome.storage.local.set({ openrouter: key });
+  await saveLocal({ openrouter: key });
 }
 
 export type Allowance = { usage: number; limit: number | null; limit_remaining: number | null };

@@ -22,6 +22,12 @@ function sortByColumn(items: PlacedItem[], column: Column, from: "high" | "low")
   return [...items].sort((a, b) => (at(a) === at(b) ? 0 : (at(a) < at(b)) === (from === "high") ? 1 : -1));
 }
 
+export function rankBySort(items: PlacedItem[], columns: Column[], sorting: Sort) {
+  const metric = "column" in sorting ? columns[sorting.column]!.value : (item: PlacedItem) => sorting.key.startsWith("x") ? item.x : item.y;
+  const descending = "column" in sorting ? sorting.from === "high" : sorting.key.endsWith("high");
+  return ranking(items, metric, descending);
+}
+
 const count = (number: number) => number + (number === 1 ? " item" : " items");
 
 function Found({ text, needle }: { text: string; needle: string }) {
@@ -62,7 +68,7 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
   const ranked = items.some((item) => rankOf(item) !== null);
   const aligned = columns.length > 0 && (columns.length <= 2 || (columns.length <= 6 && columns.every((column) => items.every((item) => column.text(item).length <= 12))));
   return (
-    <ol className="rows" data-ranked={ranked} data-aligned={aligned} style={{ gridTemplateColumns: (ranked ? "auto " : "") + "minmax(0, 1fr)" + (aligned ? ` repeat(${columns.length}, fit-content(${columns.length > 2 ? 84 : 120}px))` : "") }}>
+    <ol className="rows" data-ranked={ranked} data-aligned={aligned} style={{ gridTemplateColumns: (ranked ? "auto " : "") + (aligned ? "minmax(12ch, 1fr)" : "minmax(0, 1fr)") + (aligned ? ` repeat(${columns.length}, fit-content(${columns.length > 2 ? 84 : 120}px))` : "") }}>
       {aligned && (
         <li className="heads" aria-hidden="true">
           {ranked && <span />}
@@ -183,22 +189,23 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
 
   const by = sorts.find(([key]) => key === sort)?.[2];
   const needle = query.trim();
-  const { all, visible, ranks } = useMemo(() => {
+  const { all, within, ranks } = useMemo(() => {
     const place = (item: PlacedItem) => { const at = usedGroups.findIndex(({ id }) => id === item.group); return at < 0 ? usedGroups.length : at; };
     const all = by ? inOrder(by) : headed ? [...items].sort((a, b) => place(a) - place(b)) : items;
     const within = all.filter((item) => (!group || item.group === group) && (!category || item.category === category));
-    const known = (item: PlacedItem) => !by || ("key" in by ? item.position !== null : columns[by.column]!.value(item) !== null);
     return {
       all,
-      ranks: new Map(within.filter(known).map((item, index) => [item.id, index + 1])),
-      visible: within.filter((item) => !needle || (item.label + " " + (item.note ?? "")).toLowerCase().includes(needle.toLowerCase())),
+      ranks: by ? rankBySort(within, columns, by).ranks : new Map<string, number>(),
+      within,
     };
-  }, [items, columns, needle, group, category, sort]);
+  }, [items, columns, group, category, sort]);
+  const visible = useMemo(() => {
+    const term = needle.toLowerCase();
+    return term ? within.filter((item) => (item.label + " " + (item.note ?? "")).toLowerCase().includes(term)) : within;
+  }, [within, needle]);
 
   const leaders = useMemo(() => reading ? [] : highlights.map(([key, title, sorting]) => {
-    const metric = "column" in sorting ? columns[sorting.column]!.value : (item: PlacedItem) => sorting.key.startsWith("x") ? item.x : item.y;
-    const descending = "column" in sorting ? sorting.from === "high" : sorting.key.endsWith("high");
-    return { key, title, sorting, ...ranking(items, metric, descending) };
+    return { key, title, sorting, ...rankBySort(items, columns, sorting) };
   }), [items, columns, reading]);
   const outliers = useMemo(() => reading ? [] : columns.flatMap((column) => {
     const { outliers } = ranking(items, column.value);

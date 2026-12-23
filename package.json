@@ -12,6 +12,7 @@
     "eval": "tsx eval/run.ts",
     "eval:charts": "tsx eval/charts.ts",
     "deploy": "pnpm build && wrangler deploy",
+    "build:store": "tsc --noEmit && vite build -c vite.extension.config.ts --mode store && node scripts/check-store.mjs",
     "build:extension": "tsc --noEmit && vite build -c vite.extension.config.ts"
   },
   "dependencies": {
