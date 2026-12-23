@@ -20,8 +20,14 @@ async function createOrLoadKey() {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const read = db.transaction("keys").objectStore("keys").get("local");
-      read.onsuccess = () => read.result ? resolve(read.result) : reject(new Error("Missing storage key"));
+      const keys = db.transaction("keys", "readwrite").objectStore("keys");
+      const read = keys.get("local");
+      read.onsuccess = () => {
+        if (read.result) return resolve(read.result);
+        const written = keys.put(candidate, "local");
+        written.onsuccess = () => resolve(candidate);
+        written.onerror = () => reject(written.error);
+      };
       read.onerror = () => reject(read.error);
       db.close();
     };
@@ -54,8 +60,14 @@ export async function loadLocal(names: string | string[]) {
   if (!storeBuild) return records;
   for (const [name, record] of Object.entries(records)) {
     if (!sensitive.has(name)) continue;
-    const bytes = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(record.iv), additionalData: encode(name) }, await localKey(), decode(record.data));
-    records[name] = JSON.parse(new TextDecoder().decode(bytes));
+    const secret = await localKey();
+    // A record sealed with a key that no longer exists can never be read. Drop it so the person can reconnect.
+    const bytes = await Promise.resolve().then(() => crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(record.iv), additionalData: encode(name) }, secret, decode(record.data))).catch(() => null);
+    if (bytes) records[name] = JSON.parse(new TextDecoder().decode(bytes));
+    else {
+      delete records[name];
+      await chrome.storage.local.remove(name);
+    }
   }
   return records;
 }

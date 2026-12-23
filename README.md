@@ -136,6 +136,12 @@ The Worker does not store or log these images or results. Addresses are stored o
 curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/links/<the id in the link>
 ```
 
+A result the owner shared from the site is a different kind of link. Make it private again with:
+
+```sh
+curl -X DELETE -H "Authorization: Bearer $ACCESS_KEY" https://<your server>/api/r/<the id in the link>/share
+```
+
 ## License
 
 MIT

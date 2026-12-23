@@ -1,9 +1,9 @@
 import { Fragment, type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { columnsOf, restOfNote, type Column } from "../core/columns";
-import { placeItems, sections, sortItems, swaps, usefulCategories, type PlacedItem, type SortKey } from "../core/insights";
+import type { Column } from "../core/columns";
+import { swaps, type PlacedItem } from "../core/insights";
 import { posterOf } from "../core/post";
 import type { Extraction } from "../core/schema";
-import { ranking } from "../core/ranking";
+import { viewOf } from "../core/view";
 import { Original } from "./Original";
 import { TableView } from "./ShareButtons";
 import { Top } from "./Top";
@@ -12,21 +12,7 @@ import "./reader.css";
 
 type Tab = "list" | "summary" | "swaps";
 
-type Sort = { key: SortKey } | { column: number; from: "high" | "low" };
-
 const tabNames: Record<Tab, string> = { list: "List", summary: "Summary", swaps: "Swaps" };
-
-function sortByColumn(items: PlacedItem[], column: Column, from: "high" | "low"): PlacedItem[] {
-  const last = from === "high" ? -Infinity : Infinity;
-  const at = (item: PlacedItem) => column.value(item) ?? last;
-  return [...items].sort((a, b) => (at(a) === at(b) ? 0 : (at(a) < at(b)) === (from === "high") ? 1 : -1));
-}
-
-export function rankBySort(items: PlacedItem[], columns: Column[], sorting: Sort) {
-  const metric = "column" in sorting ? columns[sorting.column]!.value : (item: PlacedItem) => sorting.key.startsWith("x") ? item.x : item.y;
-  const descending = "column" in sorting ? sorting.from === "high" : sorting.key.endsWith("high");
-  return ranking(items, metric, descending);
-}
 
 const count = (number: number) => number + (number === 1 ? " item" : " items");
 
@@ -49,18 +35,18 @@ function Filters({ name, options, value, onChange }: {
     <div className="filters" role="group" aria-label={name}>
       <button aria-label={`All ${name}`} aria-pressed={!value} onClick={() => onChange("")}>All</button>
       {options.map(({ id, label }) => (
-        <button key={id} aria-pressed={value === id} onClick={() => onChange(value === id ? "" : id)}>{label}</button>
+        <button key={id} title={label} aria-pressed={value === id} onClick={() => onChange(value === id ? "" : id)}>{label}</button>
       ))}
     </div>
   );
 }
 
-function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = "", selection }: {
+function Rows({ items, rankOf, columns, noteOf, tagOf, sectionOf, needle = "", selection }: {
   selection: Selection;
   items: PlacedItem[];
   rankOf: (item: PlacedItem) => number | null;
   columns: Column[];
-  fromNotes: boolean;
+  noteOf: (item: PlacedItem) => string | null;
   tagOf: (item: PlacedItem) => string;
   sectionOf?: (item: PlacedItem) => string;
   needle?: string;
@@ -78,7 +64,7 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
       )}
       {items.map((item, index) => {
         const section = sectionOf?.(item);
-        const note = fromNotes ? restOfNote(item, columns) : item.note;
+        const note = noteOf(item);
         const tag = tagOf(item);
         const interactive = item.position || selection.comparing;
         const indexInPair = selection.pinned.indexOf(item.id);
@@ -124,20 +110,9 @@ function Rows({ items, rankOf, columns, fromNotes, tagOf, sectionOf, needle = ""
 
 
 export function Reader({ extraction, imageUrl, home, onHome, reading = false, finishing = false, children }: { extraction: Extraction; imageUrl: string; home: string; onHome?: () => void; reading?: boolean; finishing?: boolean; children?: ReactNode }) {
-  const { groups, items } = useMemo(() => sections(extraction, placeItems(extraction)), [extraction]);
+  const view = useMemo(() => viewOf(extraction), [extraction]);
+  const { items, columns, fromNotes, sorts, headed } = view;
   const pairs = useMemo(() => swaps(extraction, items), [extraction, items]);
-  const axes = items.some((item) => item.y !== null) ? extraction.axes : null;
-  const { columns, fromNotes } = useMemo(() => columnsOf(extraction), [extraction]);
-  const axisSorts: Array<[string, string, Sort]> = axes && !fromNotes
-    ? [["y-high", axes.y.high, { key: "y-high" }], ["y-low", axes.y.low, { key: "y-low" }], ["x-high", axes.x.high, { key: "x-high" }], ["x-low", axes.x.low, { key: "x-low" }]]
-    : [];
-  const columnSorts = axisSorts.length > 0 ? [] : columns.flatMap((column, index): Array<[string, string, Sort]> => {
-    if (items.filter((item) => column.value(item) !== null).length < 2) return [];
-    return [["high-" + index, "Highest " + column.name, { column: index, from: "high" }], ["low-" + index, "Lowest " + column.name, { column: index, from: "low" }]];
-  });
-  const sorts = [...axisSorts, ...columnSorts];
-  const highlights = axisSorts.length > 0 ? axisSorts : columnSorts.slice(0, 2);
-  const inOrder = (by: Sort) => ("key" in by ? sortItems(items, by.key) : sortByColumn(items, columns[by.column]!, by.from));
 
   const { author, handle } = extraction.source ?? {};
   const credit = [author && author.replace(/^@/, "") !== handle?.replace(/^@/, "") ? author : null, handle].filter(Boolean).join(" ");
@@ -179,40 +154,17 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
     },
   };
 
-  const label = (list: Array<{ id: string; label: string }>, id: string | null | undefined) => list.find((entry) => entry.id === id)?.label ?? "";
-  const usedGroups = groups.filter((g) => items.some((item) => item.group === g.id));
-  const categories = usefulCategories(extraction);
-  const usedCategories = categories.filter((c) => items.some((item) => item.category === c.id));
-  const grouped = items.filter((item) => item.group);
-  const runs = grouped.filter((item, index) => item.group !== grouped[index - 1]?.group).length;
-  const headed = usedGroups.length > 1 && (Boolean(extraction.quadrants) || runs === usedGroups.length);
-
-  const by = sorts.find(([key]) => key === sort)?.[2];
   const needle = query.trim();
-  const { all, within, ranks } = useMemo(() => {
-    const place = (item: PlacedItem) => { const at = usedGroups.findIndex(({ id }) => id === item.group); return at < 0 ? usedGroups.length : at; };
-    const all = by ? inOrder(by) : headed ? [...items].sort((a, b) => place(a) - place(b)) : items;
-    const within = all.filter((item) => (!group || item.group === group) && (!category || item.category === category));
-    return {
-      all,
-      ranks: by ? rankBySort(within, columns, by).ranks : new Map<string, number>(),
-      within,
-    };
-  }, [items, columns, group, category, sort]);
+  const { sort: by, all, within, ranks } = useMemo(() => view.arrange(sort, { group, category }), [view, sort, group, category]);
   const visible = useMemo(() => {
     const term = needle.toLowerCase();
     return term ? within.filter((item) => (item.label + " " + (item.note ?? "")).toLowerCase().includes(term)) : within;
   }, [within, needle]);
 
-  const leaders = useMemo(() => reading ? [] : highlights.map(([key, title, sorting]) => {
-    return { key, title, sorting, ...rankBySort(items, columns, sorting) };
-  }), [items, columns, reading]);
-  const outliers = useMemo(() => reading ? [] : columns.flatMap((column) => {
-    const { outliers } = ranking(items, column.value);
-    return outliers.map((item) => ({ item, column }));
-  }), [items, columns, reading]);
+  const leaders = useMemo(() => (reading ? [] : view.leaders()), [view, reading]);
+  const outliers = useMemo(() => (reading ? [] : view.outliers()), [view, reading]);
 
-  const tagOf = (withGroup: boolean) => (item: PlacedItem) => [withGroup && label(groups, item.group), label(categories, item.category)].filter(Boolean).join(", ");
+  const tagOf = (withGroup: boolean) => (item: PlacedItem) => [withGroup && view.sectionOf(item), view.categoryOf(item)].filter(Boolean).join(", ");
   const unsure = columns.some((column) => items.some((item) => column.text(item).endsWith(" ?")));
   const status = reading ? (extraction.title ? "Reading the chart…" : "") : finishing ? "Checking the details…" : "";
   const tabs = (["list", "summary", "swaps"] as Tab[]).filter((name) => (name === "list" ? items.length > 0 : name === "summary" || pairs.length > 0));
@@ -233,7 +185,17 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
           <div className="tabs">
             <div role="tablist">
               {items.length > 0 && tabs.map((name) => (
-                <button key={name} role="tab" aria-selected={shown === name} onClick={() => { setTab(name); setComparing(false); setPinned([]); preview.current?.(null); }}>
+                <button
+                  key={name} role="tab" id={"tab-" + name} aria-controls="tab-panel" aria-selected={shown === name} tabIndex={shown === name ? 0 : -1}
+                  onClick={() => { setTab(name); setComparing(false); setPinned([]); preview.current?.(null); }}
+                  onKeyDown={(event) => {
+                    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                    const next = step && event.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')[(tabs.indexOf(name) + step + tabs.length) % tabs.length];
+                    if (!next) return;
+                    next.focus();
+                    next.click();
+                  }}
+                >
                   {tabNames[name]}{name === "list" && <span>{items.length}</span>}{name === "swaps" && <span>{pairs.length}</span>}
                 </button>
               ))}
@@ -254,12 +216,12 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                 {sorts.length > 0 && (
                   <select className="field sort" aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value)}>
                     <option value="listed">{headed ? "Sort by section" : "In chart order"}</option>
-                    {sorts.map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+                    {sorts.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
                   </select>
                 )}
               </div>
-              <Filters name="sections" options={usedGroups} value={group} onChange={setGroup} />
-              <Filters name="categories" options={usedCategories} value={category} onChange={setCategory} />
+              <Filters name="sections" options={view.groups} value={group} onChange={setGroup} />
+              <Filters name="categories" options={view.categories} value={category} onChange={setCategory} />
             </div>
           )}
 
@@ -270,7 +232,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                   <button aria-label={`Remove ${item.label} from comparison`} onClick={() => selection.toggle(item.id)}>×</button>
                   <strong>{item.label}</strong>
                   {columns.map((column) => <span key={column.name}>{column.name}: <b>{column.text(item) || "—"}</b></span>)}
-                  {columns.length === 0 && leaders.filter(({ key, ranks }) => key.endsWith("high") && ranks.has(item.id)).map(({ title, ranks, key }) => <span key={key}>{title}: <b>#{ranks.get(item.id)} of {ranks.size}</b></span>)}
+                  {columns.length === 0 && leaders.filter(({ id, ranks }) => id.endsWith("high") && ranks.has(item.id)).map(({ title, ranks, id }) => <span key={id}>{title}: <b>#{ranks.get(item.id)} of {ranks.size}</b></span>)}
                   {!fromNotes && item.note && <span>{item.note}</span>}
                   <span>{tagOf(true)(item)}</span>
                 </div>
@@ -278,7 +240,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
               {selected.length < 2 && <p>{selected.length ? "Pick another item" : "Pick two items to compare"}</p>}
             </div>
           )}
-          <div className="scroll" key={shown} tabIndex={-1} ref={scroll}>
+          <div className="scroll" key={shown} id="tab-panel" role={items.length > 0 ? "tabpanel" : undefined} aria-labelledby={items.length > 0 ? "tab-" + shown : undefined} tabIndex={-1} ref={scroll}>
             {shown === "list" && items.length === 0 && (needle ? <p className="empty">Still looking…</p> : <div className="waiting" aria-hidden="true">{[62, 44, 71, 53, 66, 48, 58].map((width) => <i key={width} style={{ width: width + "%" }} />)}</div>)}
             {shown === "list" && items.length > 0 && (
               <>
@@ -292,9 +254,9 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                     items={visible}
                     rankOf={(item) => (by ? (ranks.get(item.id) ?? null) : (item.number ?? null))}
                     columns={columns}
-                    fromNotes={fromNotes}
+                    noteOf={view.noteOf}
                     tagOf={tagOf(Boolean(by) || !headed)}
-                    sectionOf={!by && headed && !group ? (item) => label(groups, item.group) || "No section" : undefined}
+                    sectionOf={!by && headed && !group ? (item) => view.sectionOf(item) || "No section" : undefined}
                     needle={needle}
                   />
                 )}
@@ -307,16 +269,16 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
                 {extraction.takeaways.length === 0 && <p className="foot">{reading || finishing ? "Writing the summary…" : "This chart has no summary."}</p>}
                 {extraction.takeaways.map((text, index) => <p key={index}>{text}</p>)}
                 {!!extraction.stats?.length && (
-                  <dl className="stats">{extraction.stats.map(({ value, label }) => <div key={value + label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                  <dl className="stats">{extraction.stats.map(({ value, label }, index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
                 )}
                 {outliers.length > 0 && <section>
                   <h3>Unusual values</h3>
                   {outliers.slice(0, 4).map(({ item, column }) => <div className="outlier" key={item.id + column.name}><span>{item.label}</span><span>{column.name}: {column.text(item)}</span></div>)}
                 </section>}
-                {leaders.map(({ key, title, sorting, ordered, ranks }) => (
-                  <section key={key}>
+                {leaders.map(({ id, title, sort: sorting, ordered, ranks }) => (
+                  <section key={id}>
                     <h3>{title}</h3> {ordered.length > 5 && <span className="top-few">Top 5</span>}
-                    <Rows selection={selection} items={ordered.slice(0, 5)} rankOf={(item) => ranks.get(item.id) ?? null} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} fromNotes={fromNotes} tagOf={() => ""} />
+                    <Rows selection={selection} items={ordered.slice(0, 5)} rankOf={(item) => ranks.get(item.id) ?? null} columns={columns.length <= 2 ? columns : "column" in sorting ? [columns[sorting.column]!] : []} noteOf={view.noteOf} tagOf={() => ""} />
                   </section>
                 ))}
               </div>
@@ -325,7 +287,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
             {shown === "swaps" && (
               <ul className="swaps">
                 {pairs.map(({ from, to }) => (
-                  <li key={from.id}><span className="from">{from.label}</span> <span className="unseen">swap for</span> <span className="to">{to.label}</span></li>
+                  <li key={from.id + " " + to.id}><span className="from">{from.label}</span> <span className="unseen">swap for</span> <span className="to">{to.label}</span></li>
                 ))}
               </ul>
             )}

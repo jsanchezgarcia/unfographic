@@ -421,6 +421,11 @@ export default {
     if (media && request.method === "GET") return imageResponse(env, chartPrefix + media);
     if (pathname === "/api/check" && request.method === "POST") return checkForChart(request, env);
     if (result?.[2] === "/share" && request.method === "POST") return shareResult(request, env, result[1]!);
+    if (result?.[2] === "/share" && request.method === "DELETE") {
+      if (!env.ACCESS_KEY) return json({ error: "Not found." }, 404);
+      await Promise.all([sharedKey, cardKey].map((key) => env.STORE.delete(key(result[1]!))));
+      return json({ removed: true });
+    }
     if (reading && result?.[2] === "/preview.png") {
       if (!shared || !env.ASSETS) return new Response(null, { status: 404 });
       const extraction = link?.extraction ?? JSON.parse((await env.STORE.get(result[1]!)) ?? "null") as Extraction | null;

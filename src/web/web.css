@@ -13,7 +13,8 @@ body:has(.full), body:has(.full) #root { height: 100dvh; }
 .detail summary { cursor: pointer; width: fit-content; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 24px 0 0; }
 .drop { display: grid; gap: 6px; width: 100%; padding: 56px 24px; border: 2px dashed var(--edge); border-radius: 12px; background: var(--paper); text-align: center; cursor: pointer; }
-.drop:hover, .drop[data-over="true"] { border-color: var(--ink); background: var(--hover); }
+.drop[data-over="true"] { border-color: var(--ink); background: var(--hover); }
+@media (hover: hover) { .drop:hover { border-color: var(--ink); background: var(--hover); } }
 .drop span { color: var(--muted); font-size: 14px; }
 
 .settings h2 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.3; }

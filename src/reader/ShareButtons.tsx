@@ -6,6 +6,10 @@ import { copyTable } from "../core/table";
 
 export const TableView = createContext<{ all: PlacedItem[]; visible: PlacedItem[] } | null>(null);
 
+function Label({ shown, others }: { shown: string; others: string[] }) {
+  return <span className="swap">{[shown, ...others.filter((text) => text !== shown)].map((text, index) => <span key={text} aria-hidden={index > 0}>{text}</span>)}</span>;
+}
+
 export function ShareButtons({ extraction, getLink, terms }: { extraction: Extraction; getLink?: () => Promise<string>; terms?: { text: ReactNode; agreed: () => void } | null }) {
   const view = useContext(TableView);
   const filtered = view && view.visible.length < view.all.length;
@@ -39,11 +43,11 @@ export function ShareButtons({ extraction, getLink, terms }: { extraction: Extra
       <span className="unseen" role="status">{copied && "Copied"}</span>
       {extraction.items.length > 0 && (!view || view.visible.length > 0) && (
         <button className="button" title="Paste it into a spreadsheet or document" onClick={() => run("table", () => copyTable(extraction, view?.visible))}>
-          {copied === "table" ? "Table copied" : filtered ? `Copy ${view.visible.length} ${view.visible.length === 1 ? "row" : "rows"}` : "Copy as table"}
+          <Label shown={copied === "table" ? "Table copied" : filtered ? `Copy ${view.visible.length} ${view.visible.length === 1 ? "row" : "rows"}` : "Copy as table"} others={filtered ? ["Table copied"] : ["Table copied", "Copy as table"]} />
         </button>
       )}
-      {filtered && <button className="button" onClick={() => run("all", () => copyTable(extraction, view.all))}>{copied === "all" ? "All copied" : "Copy all"}</button>}
-      {getLink && <button className="button" disabled={making} title="Anyone with the link can open this list" onClick={() => (terms ? asking.current?.showModal() : void copyLink())}>{making ? "Making link…" : copied === "link" ? "Link copied" : "Copy link"}</button>}
+      {filtered && <button className="button" onClick={() => run("all", () => copyTable(extraction, view.all))}><Label shown={copied === "all" ? "All copied" : "Copy all"} others={["All copied", "Copy all"]} /></button>}
+      {getLink && <button className="button" disabled={making} title="Anyone with the link can open this list" onClick={() => (terms ? asking.current?.showModal() : void copyLink())}><Label shown={making ? "Making link…" : copied === "link" ? "Link copied" : "Copy link"} others={["Making link…", "Link copied", "Copy link"]} /></button>}
       {getLink && terms && (
         <dialog ref={asking} className="ask" aria-labelledby="ask-title">
           <h2 id="ask-title">Make a public link?</h2>

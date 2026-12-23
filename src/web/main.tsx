@@ -122,6 +122,7 @@ function App() {
   const read = async (file: File) => {
     const turn = ++current.current;
     const imageUrl = URL.createObjectURL(file);
+    if (page?.imageUrl.startsWith("blob:")) URL.revokeObjectURL(page.imageUrl);
     setError(null);
     setPage({ id: null, extraction: empty, imageUrl, reading: true });
     try {

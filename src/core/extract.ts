@@ -147,6 +147,11 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
 
   const plain = new AbortController();
   let isList = false;
+  const optional = <T>(work: Promise<T>) =>
+    work.catch((error: unknown) => {
+      if (!quiet && !plain.signal.aborted) console.error(error instanceof Error ? error.message : error);
+      return null;
+    });
   const addPlain = (patch: Patch | null) => {
     if (!isList) add(patch);
   };
@@ -333,13 +338,15 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       }
       return usages;
     };
-    return (await Promise.all(sections.map(readSection))).flat();
+    const read = await Promise.allSettled(sections.map(readSection));
+    const failed = read.find((section) => section.status === "rejected");
+    if (failed && read.every((section) => section.status === "rejected")) throw failed.reason;
+    return read.flatMap((section) => (section.status === "fulfilled" ? section.value : []));
   };
 
-  const headerRead = readHeader();
-  headerRead.catch(() => {});
-  const arrowsRead = readArrows();
-  const readChart = Promise.all([readItems(), arrowsRead, readScales()]);
+  const headerRead = optional(readHeader()).then((header) => header ?? { usage: [], seconds: elapsed() });
+  const arrowsRead = optional(readArrows());
+  const readChart = Promise.all([readItems(), arrowsRead, optional(readScales())]);
   readChart.catch(() => {});
   const readBody = async () => {
     const outline = await outlineRead;
@@ -356,7 +363,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     const from = head ? itemId(tail) : undefined;
     const to = itemId(head);
     return from && to && from !== to ? [{ from, to, type: type === "replacement" ? ("replacement" as const) : ("other" as const) }] : [];
-  });
+  }).filter((arrow, index, all) => all.findIndex(({ from, to }) => from === arrow.from && to === arrow.to) === index);
   if (relationships.length > 0) add({ relationships });
   onListed?.();
   const listedSeconds = elapsed();
@@ -389,11 +396,6 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     return [draft.usage, ...(checked ? [checked.usage] : [])];
   };
 
-  const optional = <T>(work: Promise<T>) =>
-    work.catch((error: unknown) => {
-      if (!quiet) console.error(error instanceof Error ? error.message : error);
-      return null;
-    });
   const positionsUsage = await optional(checkPositions());
   onValuesReady?.();
   const summaryUsage = await optional(writeSummary());

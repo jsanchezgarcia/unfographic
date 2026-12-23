@@ -121,6 +121,9 @@ function prepare(imageUrl: string, post: string | null): Overlay {
   }
   started.add(imageUrl);
   const backdrop = document.createElement("div");
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+  backdrop.setAttribute("aria-label", appName);
   backdrop.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:rgba(0,0,0,.6)";
   const frame = document.createElement("iframe");
   const ready = new Promise<void>((resolve) => {
@@ -152,6 +155,7 @@ function prepare(imageUrl: string, post: string | null): Overlay {
 function open(imageUrl: string, post: string | null) {
   closeOpen?.();
   const { backdrop, frame, ready } = prepare(imageUrl, post);
+  const before = document.activeElement;
   const message = (event: MessageEvent) => {
     if (event.data === "skim-close" && [frame, ...[...kept.values()].map((overlay) => overlay.frame)].some(({ contentWindow }) => contentWindow === event.source)) closeOpen?.();
   };
@@ -165,6 +169,7 @@ function open(imageUrl: string, post: string | null) {
     window.removeEventListener("message", message);
     document.removeEventListener("keydown", key, true);
     closeOpen = null;
+    if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
   };
   window.addEventListener("message", message);
   document.addEventListener("keydown", key, true);

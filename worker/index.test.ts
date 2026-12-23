@@ -256,6 +256,22 @@ describe("worker", () => {
     expect(new Uint8Array(await (await get("/api/r/" + id + "/card")).arrayBuffer())).toEqual(new Uint8Array([7]));
   });
 
+  it("lets only the owner make a shared result private again", async () => {
+    const env = { ...fakeEnv(), ACCESS_KEY: "secret", ASSETS: { fetch: async () => new Response("<head><title>site</title></head>") } };
+    stubModel();
+    const key = { authorization: "Bearer secret" };
+    const id = (await read(post([1], "image/png", key), env))[0]!.id!;
+    const share = (method: string, headers = {}) => call(new Request("https://unfographic.test/api/r/" + id + "/share", { method, headers }), env);
+    const seen = async () => (await call(new Request("https://unfographic.test/api/r/" + id), env)).status;
+
+    await share("POST", key);
+    expect(await seen()).toBe(200);
+    expect((await share("DELETE")).status).toBe(401);
+    expect(await seen()).toBe(200);
+    expect((await share("DELETE", key)).status).toBe(200);
+    expect(await seen()).toBe(401);
+  });
+
   it("says whether an image looks like a chart, for people with the key", async () => {
     const run = vi.fn(async () => ({ answers: { chart: { noul: 0.91 } } }));
     const env = { ...fakeEnv(), ACCESS_KEY: "secret", AI: { run } };
