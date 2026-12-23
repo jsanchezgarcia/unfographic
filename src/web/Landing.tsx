@@ -48,8 +48,8 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
       <main>
         <section className="hero">
           <div className="pitch">
-            <h1><span>Hard to read</span> <span>on purpose.</span></h1>
-            <p className="lede">The longer you squint at a chart on X, the better the post does. {appName} is a Chrome extension that turns the chart into a list. Click the yellow button and every item lands in rows you can search, sort and paste into a spreadsheet.</p>
+            <h1><span>They want you</span> <span>to squint.</span> <span>Get the list.</span></h1>
+            <p className="lede">A chart with 120 tiny labels keeps you on the post, and that is what gets it boosted. {appName} is a Chrome extension that turns the chart into a list you can search, sort and paste into a spreadsheet.</p>
             <p className="actions"><Get /></p>
             <p className="aside">{storeUrl ? "" : "Coming to the Chrome Web Store. "}Your first {freeReads} charts are free.</p>
           </div>
