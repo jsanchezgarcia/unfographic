@@ -28,6 +28,7 @@ Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and p
 
 - **Connected account:** your browser sends images straight to OpenRouter or OpenAI. The last 50 results are kept in your browser.
 - **Read charts as I scroll:** when this is on, large images on X are sent to the connected service before you click. It starts on for OpenRouter and off for ChatGPT. The extension remembers your choice for each service when you reconnect.
+- **Keyboard and touch:** the button also appears when a post is focused with the keyboard or its image is tapped. Alt+Shift+U reads the focused image, or the one nearest the middle of the screen, and closes the reader again. Change the key at `chrome://extensions/shortcuts`.
 - **No account:** nothing is sent until you click. Each click uses a free read. The image goes through Unfographic's server, which does not store it.
 - **Access key:** if you run the server, add `#owner` to the extension settings URL to enter your key. The server stores results and a copy of every chart it sees.
 
