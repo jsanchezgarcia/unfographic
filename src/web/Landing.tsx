@@ -58,8 +58,12 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
             <h1><span>They want you</span> <span>to squint.</span> <span>Get the list.</span></h1>
             <p className="lede">A chart with 120 tiny labels keeps you on the post, and that is what gets it boosted. {appName} is a Chrome extension that turns the chart into a list you can search, sort and paste into a spreadsheet.</p>
             <p className="actions"><Get /></p>
-            <p className="offer"><strong>Read {freeReads} charts free, with no sign-up.</strong> After that, use the ChatGPT plan you already pay for, or connect OpenRouter for usually under a cent a chart.</p>
-            {!storeUrl && <p className="aside">Coming to the Chrome Web Store.</p>}
+            <ul className="offer">
+              <li><strong>{freeReads} charts free.</strong> No account and no card.</li>
+              <li><strong>Then your ChatGPT plan.</strong> Plus or Pro, with nothing extra to pay.</li>
+              <li><strong>Or OpenRouter.</strong> Usually under a cent a chart, paid to them.</li>
+            </ul>
+            <p className="aside">Open source. {appName} makes no money from any of this.{!storeUrl && " Coming to the Chrome Web Store."}</p>
           </div>
           <Morph example={example} />
         </section>
@@ -109,7 +113,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
             <div><dt>First {freeReads}</dt><dd>Free. Install the extension and click on a chart. You don’t need an account or a card.</dd></div>
             <div><dt>ChatGPT</dt><dd>After that, sign in with ChatGPT Plus or Pro. Reads count toward the limits of your plan, and there is nothing more to pay.</dd></div>
             <div><dt>OpenRouter</dt><dd>Or pay per chart with <a href="https://openrouter.ai">OpenRouter</a>, a prepaid account for AI models. Most charts cost less than a cent, and you set a spending cap when you connect. It is faster than ChatGPT.</dd></div>
-            <div><dt>To us</dt><dd>Nothing. There is no subscription and no {appName} account.</dd></div>
+            <div><dt>To us</dt><dd>Nothing. {appName} is an open-source project. It has no subscription and takes no cut of what you pay OpenAI or OpenRouter.</dd></div>
           </dl>
         </section>
 
