@@ -48,12 +48,21 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
       <main>
         <section className="hero">
           <div className="pitch">
-            <h1><span>The chart,</span> <span>as a list.</span></h1>
-            <p className="lede">{appName} is a Chrome extension for X. Click the yellow button on an infographic and every item on it lands in rows you can search, sort and paste into a spreadsheet.</p>
+            <h1><span>Hard to read</span> <span>on purpose.</span></h1>
+            <p className="lede">The longer you squint at a chart on X, the better the post does. {appName} is a Chrome extension that turns the chart into a list. Click the yellow button and every item lands in rows you can search, sort and paste into a spreadsheet.</p>
             <p className="actions"><Get /></p>
             <p className="aside">{storeUrl ? "" : "Coming to the Chrome Web Store. "}Your first {freeReads} charts are free.</p>
           </div>
           <Morph example={example} />
+        </section>
+
+        <section className="band">
+          <h2>Why charts on X look like this</h2>
+          <div className="gripe">
+            <p>A post gets shown to more people when the people who see it stay on it. A chart with 120 labels in small print keeps you there. You open the image, zoom in, lose your place and start again, and every second of that counts as interest.</p>
+            <p>So the charts keep getting more crowded. That works for whoever posted it and wastes your time.</p>
+            <p>{appName} gives you the same items as a list, so you can find the one you wanted and scroll on.</p>
+          </div>
         </section>
 
         <section className="band wide">
@@ -80,7 +89,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
         <section className="band">
           <h2>How it works on X</h2>
           <ol className="rows steps">
-            <li><p><strong>Hover over an infographic in a post.</strong> A yellow {appName} button appears on the image. On a keyboard, press Alt+Shift+U.</p></li>
+            <li><p><strong>Hover over a chart you would have to zoom into.</strong> A yellow {appName} button appears on the image. On a keyboard, press Alt+Shift+U.</p></li>
             <li><p><strong>Click it.</strong> The list opens over the post and fills in as the chart is read.</p></li>
             <li><p><strong>Close it.</strong> You are back in your feed where you left off.</p></li>
           </ol>

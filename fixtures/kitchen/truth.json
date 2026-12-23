@@ -1,0 +1,1380 @@
+{
+ "kind": "chart",
+ "title": "120 things in your kitchen",
+ "subtitle": "By how often you actually use them and how much room they take up",
+ "source": {
+  "author": null,
+  "handle": "@juansg_eng"
+ },
+ "axes": {
+  "x": {
+   "label": "How often you use it",
+   "low": "Never",
+   "high": "Every day"
+  },
+  "y": {
+   "label": "How much room it takes",
+   "low": "A drawer corner",
+   "high": "Its own postcode"
+  }
+ },
+ "plot": {
+  "x0": 0.08125,
+  "y0": 0.165,
+  "x1": 0.9375,
+  "y1": 0.91,
+  "origin": null
+ },
+ "quadrants": null,
+ "groups": [],
+ "categories": [
+  {
+   "id": "c1",
+   "label": "Knives & boards"
+  },
+  {
+   "id": "c2",
+   "label": "Pots & pans"
+  },
+  {
+   "id": "c3",
+   "label": "Plug-in appliances"
+  },
+  {
+   "id": "c4",
+   "label": "Utensils & gadgets"
+  },
+  {
+   "id": "c5",
+   "label": "Storage & the rest"
+  }
+ ],
+ "items": [
+  {
+   "id": "i1",
+   "label": "Chef's knife",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.9215,
+    "y": 0.7
+   }
+  },
+  {
+   "id": "i2",
+   "label": "Paring knife",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.8269,
+    "y": 0.7876
+   }
+  },
+  {
+   "id": "i3",
+   "label": "Bread knife",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.6723,
+    "y": 0.7149
+   }
+  },
+  {
+   "id": "i4",
+   "label": "Cutting board",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.9161,
+    "y": 0.6244
+   }
+  },
+  {
+   "id": "i5",
+   "label": "Kitchen scissors",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.7709,
+    "y": 0.775
+   }
+  },
+  {
+   "id": "i6",
+   "label": "Knife sharpener",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.2737,
+    "y": 0.7479
+   }
+  },
+  {
+   "id": "i7",
+   "label": "Mezzaluna",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.1706,
+    "y": 0.7399
+   }
+  },
+  {
+   "id": "i8",
+   "label": "Cleaver",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.2601,
+    "y": 0.686
+   }
+  },
+  {
+   "id": "i9",
+   "label": "Oyster knife",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.129,
+    "y": 0.8167
+   }
+  },
+  {
+   "id": "i10",
+   "label": "Cheese knife set",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.2309,
+    "y": 0.7
+   }
+  },
+  {
+   "id": "i11",
+   "label": "Mandoline",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.2459,
+    "y": 0.6358
+   }
+  },
+  {
+   "id": "i12",
+   "label": "Honing steel",
+   "note": null,
+   "group": null,
+   "category": "c1",
+   "position": {
+    "x": 0.3454,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i13",
+   "label": "Frying pan",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.9107,
+    "y": 0.5437
+   }
+  },
+  {
+   "id": "i14",
+   "label": "Saucepan",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.8723,
+    "y": 0.5624
+   }
+  },
+  {
+   "id": "i15",
+   "label": "Stock pot",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.4871,
+    "y": 0.4153
+   }
+  },
+  {
+   "id": "i16",
+   "label": "Cast-iron skillet",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.6032,
+    "y": 0.5085
+   }
+  },
+  {
+   "id": "i17",
+   "label": "Wok",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.4161,
+    "y": 0.4447
+   }
+  },
+  {
+   "id": "i18",
+   "label": "Dutch oven",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.4702,
+    "y": 0.4298
+   }
+  },
+  {
+   "id": "i19",
+   "label": "Roasting tin",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.4266,
+    "y": 0.4848
+   }
+  },
+  {
+   "id": "i20",
+   "label": "Baking sheet",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.7051,
+    "y": 0.582
+   }
+  },
+  {
+   "id": "i21",
+   "label": "Muffin tin",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.2601,
+    "y": 0.5721
+   }
+  },
+  {
+   "id": "i22",
+   "label": "Springform tin",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.2149,
+    "y": 0.5922
+   }
+  },
+  {
+   "id": "i23",
+   "label": "Tagine",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.157,
+    "y": 0.4522
+   }
+  },
+  {
+   "id": "i24",
+   "label": "Fondue set",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.1305,
+    "y": 0.4677
+   }
+  },
+  {
+   "id": "i25",
+   "label": "Paella pan",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.1786,
+    "y": 0.4372
+   }
+  },
+  {
+   "id": "i26",
+   "label": "Pressure cooker",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.3343,
+    "y": 0.4012
+   }
+  },
+  {
+   "id": "i27",
+   "label": "Steamer basket",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.3112,
+    "y": 0.6476
+   }
+  },
+  {
+   "id": "i28",
+   "label": "Griddle pan",
+   "note": null,
+   "group": null,
+   "category": "c2",
+   "position": {
+    "x": 0.3561,
+    "y": 0.5258
+   }
+  },
+  {
+   "id": "i29",
+   "label": "Kettle",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.9268,
+    "y": 0.5258
+   }
+  },
+  {
+   "id": "i30",
+   "label": "Toaster",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.8554,
+    "y": 0.4918
+   }
+  },
+  {
+   "id": "i31",
+   "label": "Microwave",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.8834,
+    "y": 0.2625
+   }
+  },
+  {
+   "id": "i32",
+   "label": "Coffee machine",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.8944,
+    "y": 0.3671
+   }
+  },
+  {
+   "id": "i33",
+   "label": "Blender",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.5321,
+    "y": 0.4277
+   }
+  },
+  {
+   "id": "i34",
+   "label": "Stand mixer",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.3112,
+    "y": 0.2178
+   }
+  },
+  {
+   "id": "i35",
+   "label": "Food processor",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.3343,
+    "y": 0.2858
+   }
+  },
+  {
+   "id": "i36",
+   "label": "Air fryer",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.6245,
+    "y": 0.2398
+   }
+  },
+  {
+   "id": "i37",
+   "label": "Slow cooker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.3454,
+    "y": 0.3037
+   }
+  },
+  {
+   "id": "i38",
+   "label": "Rice cooker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.4871,
+    "y": 0.3873
+   }
+  },
+  {
+   "id": "i39",
+   "label": "Bread maker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1976,
+    "y": 0.2069
+   }
+  },
+  {
+   "id": "i40",
+   "label": "Juicer",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.2149,
+    "y": 0.274
+   }
+  },
+  {
+   "id": "i41",
+   "label": "Waffle iron",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.2327,
+    "y": 0.4031
+   }
+  },
+  {
+   "id": "i42",
+   "label": "Sandwich press",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.377,
+    "y": 0.4225
+   }
+  },
+  {
+   "id": "i43",
+   "label": "Ice-cream maker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.157,
+    "y": 0.2917
+   }
+  },
+  {
+   "id": "i44",
+   "label": "Deep fryer",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1786,
+    "y": 0.2567
+   }
+  },
+  {
+   "id": "i45",
+   "label": "Popcorn machine",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.157,
+    "y": 0.3222
+   }
+  },
+  {
+   "id": "i46",
+   "label": "Soda maker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.3969,
+    "y": 0.4756
+   }
+  },
+  {
+   "id": "i47",
+   "label": "Hand mixer",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.3667,
+    "y": 0.6026
+   }
+  },
+  {
+   "id": "i48",
+   "label": "Stick blender",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.5119,
+    "y": 0.6726
+   }
+  },
+  {
+   "id": "i49",
+   "label": "Egg cooker",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1976,
+    "y": 0.5437
+   }
+  },
+  {
+   "id": "i50",
+   "label": "Raclette grill",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1305,
+    "y": 0.3475
+   }
+  },
+  {
+   "id": "i51",
+   "label": "Dehydrator",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1305,
+    "y": 0.2287
+   }
+  },
+  {
+   "id": "i52",
+   "label": "Sous-vide stick",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.1786,
+    "y": 0.6244
+   }
+  },
+  {
+   "id": "i53",
+   "label": "Electric grill",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.2769,
+    "y": 0.3431
+   }
+  },
+  {
+   "id": "i54",
+   "label": "Milk frother",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.4438,
+    "y": 0.686
+   }
+  },
+  {
+   "id": "i55",
+   "label": "Spice grinder",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.2992,
+    "y": 0.6598
+   }
+  },
+  {
+   "id": "i56",
+   "label": "Pasta machine",
+   "note": null,
+   "group": null,
+   "category": "c3",
+   "position": {
+    "x": 0.157,
+    "y": 0.5001
+   }
+  },
+  {
+   "id": "i57",
+   "label": "Wooden spoon",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.9053,
+    "y": 0.7876
+   }
+  },
+  {
+   "id": "i58",
+   "label": "Spatula",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.8753,
+    "y": 0.7967
+   }
+  },
+  {
+   "id": "i59",
+   "label": "Whisk",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.644,
+    "y": 0.757
+   }
+  },
+  {
+   "id": "i60",
+   "label": "Tongs",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.7421,
+    "y": 0.763
+   }
+  },
+  {
+   "id": "i61",
+   "label": "Ladle",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.6384,
+    "y": 0.7479
+   }
+  },
+  {
+   "id": "i62",
+   "label": "Peeler",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.8153,
+    "y": 0.812
+   }
+  },
+  {
+   "id": "i63",
+   "label": "Can opener",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.5664,
+    "y": 0.7876
+   }
+  },
+  {
+   "id": "i64",
+   "label": "Corkscrew",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.5512,
+    "y": 0.812
+   }
+  },
+  {
+   "id": "i65",
+   "label": "Garlic press",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.3969,
+    "y": 0.7876
+   }
+  },
+  {
+   "id": "i66",
+   "label": "Box grater",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.6921,
+    "y": 0.686
+   }
+  },
+  {
+   "id": "i67",
+   "label": "Microplane",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.4742,
+    "y": 0.7853
+   }
+  },
+  {
+   "id": "i68",
+   "label": "Colander",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.7797,
+    "y": 0.553
+   }
+  },
+  {
+   "id": "i69",
+   "label": "Sieve",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.5959,
+    "y": 0.6476
+   }
+  },
+  {
+   "id": "i70",
+   "label": "Measuring cups",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.5357,
+    "y": 0.7
+   }
+  },
+  {
+   "id": "i71",
+   "label": "Kitchen scale",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.5118,
+    "y": 0.6818
+   }
+  },
+  {
+   "id": "i72",
+   "label": "Meat thermometer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.3149,
+    "y": 0.8212
+   }
+  },
+  {
+   "id": "i73",
+   "label": "Rolling pin",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2786,
+    "y": 0.6951
+   }
+  },
+  {
+   "id": "i74",
+   "label": "Pastry brush",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2737,
+    "y": 0.812
+   }
+  },
+  {
+   "id": "i75",
+   "label": "Potato masher",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.4255,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i76",
+   "label": "Salad spinner",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.387,
+    "y": 0.4599
+   }
+  },
+  {
+   "id": "i77",
+   "label": "Avocado slicer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1489,
+    "y": 0.7967
+   }
+  },
+  {
+   "id": "i78",
+   "label": "Egg slicer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1786,
+    "y": 0.7666
+   }
+  },
+  {
+   "id": "i79",
+   "label": "Melon baller",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1296,
+    "y": 0.8272
+   }
+  },
+  {
+   "id": "i80",
+   "label": "Apple corer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2103,
+    "y": 0.7853
+   }
+  },
+  {
+   "id": "i81",
+   "label": "Cherry pitter",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1305,
+    "y": 0.7876
+   }
+  },
+  {
+   "id": "i82",
+   "label": "Pizza cutter",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.4527,
+    "y": 0.7666
+   }
+  },
+  {
+   "id": "i83",
+   "label": "Ice-cream scoop",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.3986,
+    "y": 0.7967
+   }
+  },
+  {
+   "id": "i84",
+   "label": "Citrus juicer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.4787,
+    "y": 0.7149
+   }
+  },
+  {
+   "id": "i85",
+   "label": "Mortar and pestle",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.3112,
+    "y": 0.6358
+   }
+  },
+  {
+   "id": "i86",
+   "label": "Funnel",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2582,
+    "y": 0.7547
+   }
+  },
+  {
+   "id": "i87",
+   "label": "Bottle opener",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.7179,
+    "y": 0.8431
+   }
+  },
+  {
+   "id": "i88",
+   "label": "Timer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.4955,
+    "y": 0.812
+   }
+  },
+  {
+   "id": "i89",
+   "label": "Zester",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2309,
+    "y": 0.812
+   }
+  },
+  {
+   "id": "i90",
+   "label": "Nutcracker",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.2068,
+    "y": 0.7757
+   }
+  },
+  {
+   "id": "i91",
+   "label": "Lemon squeezer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.3262,
+    "y": 0.757
+   }
+  },
+  {
+   "id": "i92",
+   "label": "Spiraliser",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.157,
+    "y": 0.6133
+   }
+  },
+  {
+   "id": "i93",
+   "label": "Herb scissors",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1389,
+    "y": 0.7976
+   }
+  },
+  {
+   "id": "i94",
+   "label": "Banana slicer",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1201,
+    "y": 0.7828
+   }
+  },
+  {
+   "id": "i95",
+   "label": "Butter curler",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.1305,
+    "y": 0.8431
+   }
+  },
+  {
+   "id": "i96",
+   "label": "Turkey baster",
+   "note": null,
+   "group": null,
+   "category": "c4",
+   "position": {
+    "x": 0.157,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i97",
+   "label": "Food containers",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.8611,
+    "y": 0.3738
+   }
+  },
+  {
+   "id": "i98",
+   "label": "Cling film",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.7305,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i99",
+   "label": "Foil",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.7473,
+    "y": 0.7399
+   }
+  },
+  {
+   "id": "i100",
+   "label": "Baking paper",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.6103,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i101",
+   "label": "Freezer bags",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.6864,
+    "y": 0.7501
+   }
+  },
+  {
+   "id": "i102",
+   "label": "Spice rack",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.8384,
+    "y": 0.5171
+   }
+  },
+  {
+   "id": "i103",
+   "label": "Bread bin",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.6986,
+    "y": 0.4082
+   }
+  },
+  {
+   "id": "i104",
+   "label": "Fruit bowl",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.7976,
+    "y": 0.5001
+   }
+  },
+  {
+   "id": "i105",
+   "label": "Tea towels",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.93,
+    "y": 0.7149
+   }
+  },
+  {
+   "id": "i106",
+   "label": "Oven gloves",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.8441,
+    "y": 0.7308
+   }
+  },
+  {
+   "id": "i107",
+   "label": "Dish rack",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.8998,
+    "y": 0.3805
+   }
+  },
+  {
+   "id": "i108",
+   "label": "Compost caddy",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.7737,
+    "y": 0.5347
+   }
+  },
+  {
+   "id": "i109",
+   "label": "Lunch boxes",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.6315,
+    "y": 0.4836
+   }
+  },
+  {
+   "id": "i110",
+   "label": "Water bottles",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.8094,
+    "y": 0.4522
+   }
+  },
+  {
+   "id": "i111",
+   "label": "Thermos",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.3667,
+    "y": 0.6133
+   }
+  },
+  {
+   "id": "i112",
+   "label": "Picnic set",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.1603,
+    "y": 0.3689
+   }
+  },
+  {
+   "id": "i113",
+   "label": "Cake stand",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.1786,
+    "y": 0.3942
+   }
+  },
+  {
+   "id": "i114",
+   "label": "Punch bowl",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.129,
+    "y": 0.3586
+   }
+  },
+  {
+   "id": "i115",
+   "label": "Cookbooks",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.2992,
+    "y": 0.316
+   }
+  },
+  {
+   "id": "i116",
+   "label": "Takeaway menus",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.2459,
+    "y": 0.7666
+   }
+  },
+  {
+   "id": "i117",
+   "label": "Mystery lids",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.0887,
+    "y": 0.582
+   }
+  },
+  {
+   "id": "i118",
+   "label": "Bag of bags",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.5435,
+    "y": 0.5624
+   }
+  },
+  {
+   "id": "i119",
+   "label": "Jam jars 'for later'",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.1961,
+    "y": 0.333
+   }
+  },
+  {
+   "id": "i120",
+   "label": "Good china",
+   "note": null,
+   "group": null,
+   "category": "c5",
+   "position": {
+    "x": 0.157,
+    "y": 0.191
+   }
+  }
+ ],
+ "relationships": [],
+ "takeaways": [
+  "The microwave and the air fryer take a whole cupboard each, but only the microwave gets used every day.",
+  "Tea towels and the wooden spoon get used daily and fit in a drawer corner.",
+  "The good china takes the most room of anything and comes out about once a year."
+ ]
+}

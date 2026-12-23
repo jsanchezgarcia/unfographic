@@ -3,8 +3,8 @@
 .masthead .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; text-decoration: none; }
 .masthead nav { display: flex; gap: 22px; color: var(--muted); font-size: 15px; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 32px 64px; align-items: center; padding: 28px 0 0; }
-.hero h1 { margin: 0; font-size: clamp(52px, 8.4vw, 118px); font-weight: 800; line-height: 0.9; letter-spacing: -0.05em; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 600px); gap: 32px 64px; align-items: center; padding: 28px 0 0; }
+.hero h1 { margin: 0; font-size: clamp(50px, calc((100vw - 760px) / 6.4), 82px); font-weight: 800; line-height: 0.9; letter-spacing: -0.05em; }
 .hero h1 span { display: block; white-space: nowrap; }
 .hero .lede { max-width: 30em; margin: 30px 0 0; font-size: 20px; line-height: 1.45; }
 .hero .actions { margin: 26px 0 10px; }
@@ -12,7 +12,7 @@
 .button.big { min-height: 46px; padding: 10px 20px; font-size: 16px; font-weight: 650; }
 
 .morph { margin: 0; }
-.morph-stage { position: relative; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: #f6f2ec; transition: background-color 500ms ease; }
+.morph-stage { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid var(--edge); border-radius: 14px; background: #f6f2ec; transition: background-color 500ms ease; }
 .morph[data-listed="true"] .morph-stage { background: var(--paper); }
 .morph-stage img { position: absolute; display: block; transition: opacity 380ms ease, transform 600ms var(--ease-out); }
 .morph[data-listed="true"] .morph-stage img { opacity: 0; transform: scale(0.97); }
@@ -23,14 +23,16 @@
 .morph-read:active, .morph-read[data-pressed="true"] { scale: 0.94; }
 .morph-rows { position: absolute; inset: 0; pointer-events: none; }
 .morph-row {
-  position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 9px; margin: 0; border-bottom: 1px solid transparent; font-size: 14px; white-space: nowrap;
+  position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 9px; margin: 0; border-bottom: 1px solid transparent; white-space: nowrap;
   transform-origin: 0 50%; opacity: 0; transition: transform 760ms var(--ease-out), opacity 240ms ease, border-color 400ms ease 500ms;
 }
-.morph-row i { flex-shrink: 0; width: 9px; height: 9px; border-radius: 50%; }
+.morph-row i { flex-shrink: 0; width: 0.6em; height: 0.6em; border-radius: 50%; }
 .morph-row span { overflow: hidden; text-overflow: ellipsis; }
 .morph[data-listed="true"] .morph-row { opacity: 1; border-color: var(--rule); }
-.morph-head { position: absolute; margin: 0; padding-bottom: 5px; border-bottom: 2px solid var(--ink); font-size: 14px; font-weight: 700; opacity: 0; transition: opacity 200ms ease; }
-.morph[data-listed="true"] .morph-head { opacity: 1; transition: opacity 400ms ease 300ms; }
+.morph-head, .morph-more { position: absolute; display: flex; align-items: center; margin: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: opacity 200ms ease; }
+.morph-head { border-bottom: 2px solid var(--ink); font-weight: 700; }
+.morph-more { color: var(--muted); }
+.morph[data-listed="true"] :is(.morph-head, .morph-more) { opacity: 1; transition: opacity 400ms ease 300ms; }
 .morph figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; margin-top: 10px; color: var(--muted); font-size: 14px; }
 .morph-back { padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; cursor: pointer; }
 @media (hover: hover) { .morph-back:hover { text-decoration-color: currentColor; } }
@@ -39,6 +41,8 @@
 .band h2 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.3; }
 .band .say { max-width: 62ch; margin: 0; font-size: 19px; line-height: 1.5; }
 .band .actions { margin: 0; }
+.gripe p { max-width: 60ch; margin: 0 0 14px; font-size: 19px; line-height: 1.5; }
+.gripe p:last-child { margin: 0; }
 .band.wide .stage { grid-column: 1 / -1; margin-top: 12px; }
 .stage { height: min(760px, 86vh); overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
@@ -63,9 +67,14 @@
 .steps p { margin: 0; max-width: 58ch; }
 .landing > footer { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 
+@media (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 12px; }
+  .hero h1 { font-size: clamp(52px, 13.5vw, 104px); }
+  .morph { max-width: 600px; }
+}
 @media (max-width: 980px) {
   .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 12px; }
-  .morph { max-width: 560px; }
+  .morph { max-width: 600px; }
   .hero .lede { margin-top: 20px; font-size: 18px; }
   .band { grid-template-columns: 1fr; margin-top: 56px; }
   .band h2 { font-size: 22px; letter-spacing: -0.01em; }
@@ -75,10 +84,8 @@
   .masthead nav { gap: 16px; }
 }
 @media (max-width: 460px) {
-  .morph-stage { aspect-ratio: 5 / 8; }
-  .morph-row { font-size: 12px; gap: 6px; }
-  .morph-row i { width: 7px; height: 7px; }
-  .morph-head { font-size: 12.5px; }
+  .morph-stage { aspect-ratio: 9 / 16; }
+  .morph-row { gap: 6px; }
   .sheet table { font-size: 12px; }
 }
 

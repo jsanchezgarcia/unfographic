@@ -2,41 +2,39 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { appName } from "../core/brand";
 import type { Extraction } from "../core/schema";
 
-const colours = ["#4a6fa5", "#c1553a", "#8a8378", "#3f8f68", "#8a5aa8", "#b8860b"];
+const colours = ["#4a6fa5", "#c1553a", "#3f8f68", "#8a5aa8", "#b8860b", "#8a8378"];
 type Box = { width: number; height: number };
 type Slot = { x: number; y: number; width: number };
 
+const minRow = 18;
+
 function layout(extraction: Extraction, image: Box, stage: Box) {
-  const across = stage.width;
-  const narrow = across < 460;
-  const columns = 2;
-  const [pad, gap, headHeight] = narrow ? [14, 14, 28] : [22, 28, 32];
-  const width = (across - pad * 2 - gap * (columns - 1)) / columns;
-  const groups = extraction.groups.length > 0 ? extraction.groups : [{ id: "", label: "" }];
-  const perColumn = Math.ceil(groups.length / columns);
-  const drawn = Math.min(across - pad * 2, (stage.height - pad * 2) * (image.width / image.height));
-  const picture = { width: drawn, height: drawn * (image.height / image.width), x: (across - drawn) / 2, y: 0 };
+  const narrow = stage.width < 460;
+  const columns = !narrow && extraction.items.length > 60 ? 4 : 2;
+  const [pad, gap] = narrow ? [14, 14] : columns > 2 ? [18, 16] : [22, 24];
+  const width = (stage.width - pad * 2 - gap * (columns - 1)) / columns;
+  const drawn = Math.min(stage.width - pad * 2, (stage.height - pad * 2) * (image.width / image.height));
+  const picture = { width: drawn, height: drawn * (image.height / image.width), x: (stage.width - drawn) / 2, y: 0 };
   picture.y = (stage.height - picture.height) / 2;
-  const most = Math.max(...Array.from({ length: columns }, (_, column) => extraction.items.filter((item) => Math.min(columns - 1, Math.floor(Math.max(0, groups.findIndex((group) => group.id === (item.group ?? ""))) / perColumn)) === column).length));
-  const rowHeight = Math.floor((stage.height - pad * 2 - perColumn * headHeight - (perColumn - 1) * 14) / most);
-  const heads: Array<Slot & { id: string; label: string; colour: string }> = [];
+
+  const [named, key] = extraction.groups.length > 0 ? [extraction.groups, "group" as const] : [extraction.categories, "category" as const];
+  const sections = (named.length > 0 ? named : [{ id: "", label: "" }]).map((section, index) => ({ ...section, colour: colours[index % colours.length]!, items: extraction.items.filter((item) => named.length === 0 || item[key] === section.id) }));
+  const lines = sections.flatMap((section) => [...(section.label ? [{ head: section }] : []), ...section.items.map((item) => ({ item, colour: section.colour }))]);
+  const perColumn = Math.min(Math.ceil(lines.length / columns), Math.floor((stage.height - pad * 2) / minRow));
+  const rowHeight = Math.min(30, Math.floor((stage.height - pad * 2) / perColumn));
+  const room = perColumn * columns;
+  const shown = lines.length > room ? lines.slice(0, room - 1) : lines;
+  const slot = (index: number): Slot => ({ x: pad + Math.floor(index / perColumn) * (width + gap), y: pad + (index % perColumn) * rowHeight, width });
+
+  const heads: Array<Slot & { id: string; label: string }> = [];
   const rows = new Map<string, Slot & { from: { x: number; y: number }; colour: string; order: number }>();
-  const tops = Array.from({ length: columns }, () => pad);
-  let order = 0;
-  groups.forEach((group, index) => {
-    const column = Math.min(columns - 1, Math.floor(index / perColumn));
-    const x = pad + column * (width + gap);
-    const colour = colours[index % colours.length]!;
-    heads.push({ ...group, x, y: tops[column]!, width, colour });
-    tops[column]! += headHeight;
-    for (const item of extraction.items.filter((item) => (item.group ?? "") === group.id)) {
-      const at = item.position ?? { x: 0.5, y: 0.5 };
-      rows.set(item.id, { x, y: tops[column]!, width, colour, order: order++, from: { x: picture.x + at.x * picture.width, y: picture.y + at.y * picture.height } });
-      tops[column]! += rowHeight;
-    }
-    tops[column]! += 14;
+  shown.forEach((line, index) => {
+    if ("head" in line) return heads.push({ ...slot(index), id: line.head.id, label: line.head.label });
+    const at = line.item.position ?? { x: 0.5, y: 0.5 };
+    rows.set(line.item.id, { ...slot(index), colour: line.colour, order: index, from: { x: picture.x + at.x * picture.width, y: picture.y + at.y * picture.height } });
   });
-  return { picture, heads, rows, rowHeight };
+  const left = extraction.items.length - rows.size;
+  return { picture, heads, rows, rowHeight, more: left > 0 ? { ...slot(shown.length), left } : null, size: Math.min(14, Math.round(rowHeight * 0.62 * 10) / 10) };
 }
 
 export function Morph({ example }: { example: { extraction: Extraction; imageUrl: string } | null }) {
@@ -79,14 +77,15 @@ export function Morph({ example }: { example: { extraction: Extraction; imageUrl
         {example && placed && (
           <>
             <button className="morph-read" data-pressed={pressed} hidden={listed} onClick={toggle} style={{ left: placed.picture.x + placed.picture.width - 12, top: placed.picture.y + 12 }}>{appName}</button>
-            <div className="morph-rows" aria-hidden="true">
-              {placed.heads.map((head) => head.label && <p key={head.id} className="morph-head" style={{ left: head.x, top: head.y, width: head.width }}>{head.label}</p>)}
+            <div className="morph-rows" aria-hidden="true" style={{ fontSize: placed.size }}>
+              {placed.heads.map((head) => <p key={head.id} className="morph-head" style={{ left: head.x, top: head.y, width: head.width, height: placed.rowHeight }}>{head.label}</p>)}
+              {placed.more && <p className="morph-more" style={{ left: placed.more.x, top: placed.more.y, width: placed.more.width, height: placed.rowHeight }}>and {placed.more.left} more</p>}
               {example.extraction.items.map((item) => {
                 const row = placed.rows.get(item.id);
                 if (!row) return null;
                 const at = listed ? `translate(${row.x}px, ${row.y}px)` : `translate(${row.from.x - 5}px, ${row.from.y - placed.rowHeight / 2}px) scale(0.4)`;
                 return (
-                  <p key={item.id} className="morph-row" style={{ width: row.width, height: placed.rowHeight, transform: at, transitionDelay: (listed ? row.order * 14 : 0) + "ms" }}>
+                  <p key={item.id} className="morph-row" style={{ width: row.width, height: placed.rowHeight, transform: at, transitionDelay: (listed ? Math.round(row.order * (560 / placed.rows.size)) : 0) + "ms" }}>
                     <i style={{ background: row.colour }} />
                     <span>{item.label}</span>
                   </p>
@@ -97,7 +96,7 @@ export function Morph({ example }: { example: { extraction: Extraction; imageUrl
         )}
       </div>
       <figcaption>
-        <span>{listed ? `The same ${count} items, as rows.` : "A chart as it shows up in a post on X."}</span>
+        <span>{listed ? `The same ${count} items, as rows.` : `${count} labels in small print. We drew this one ourselves.`}</span>
         <button className="morph-back" onClick={toggle}>{listed ? "Show the chart again" : "Make it a list"}</button>
       </figcaption>
     </figure>
