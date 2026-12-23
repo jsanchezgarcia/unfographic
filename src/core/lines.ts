@@ -22,6 +22,18 @@ export function applyPatch(before: Extraction, { moved, summary, restart, bySect
   };
 }
 
+export function byLine(take: (line: string) => void) {
+  let pending = "";
+  return {
+    push: (text: string) => {
+      const lines = (pending + text).split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) take(line);
+    },
+    end: () => take(pending),
+  };
+}
+
 export type Size = { width: number; height: number };
 
 const pixel = (text: string, size: number) => (/^\d+(\.\d+)?$/.test(text) && Number(text) <= size * 1.02 ? Math.min(1, Number(text) / size) : null);

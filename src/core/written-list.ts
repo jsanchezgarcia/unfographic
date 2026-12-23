@@ -1,3 +1,6 @@
+import { byLine } from "./lines";
+import type { Read } from "./read";
+
 export type Section = { heading: string; count: number; first: number | null; last: number | null };
 
 export type Entry = { number: number | null; label: string; note: string | null };
@@ -45,4 +48,32 @@ export function sectionParser({ first, last }: Section): (line: string) => Entry
     seen.add(key);
     return { number, label, note: rest.filter(Boolean).join(" | ") || null };
   };
+}
+
+export async function readSections(read: Read, sections: Section[]) {
+  const groups = sections.length > 1 ? sections.map(({ heading }, index) => ({ id: "g" + (index + 1), label: heading })) : [];
+  const readSection = async (section: Section, index: number) => {
+    const parse = sectionParser(section);
+    let count = 0;
+    const take = (line: string) => {
+      const entry = parse(line);
+      if (!entry) return;
+      read.startList(groups);
+      count++;
+      read.add({ bySection: true, items: [{ id: `s${index + 1}-${count}`, ...entry, group: groups[index]?.id ?? null, category: null, position: null }] });
+    };
+    const usages: Array<Record<string, unknown> | null> = [];
+    for (let attempt = 0; attempt < 2 && count < section.count * 0.9; attempt++) {
+      const lines = byLine(take);
+      const { usage } = await read.ask("section", { prompt: sectionPrompt(section), maxTokens: Math.min(16_000, 2_000 + section.count * 150), onText: lines.push });
+      lines.end();
+      usages.push(usage);
+    }
+    return usages;
+  };
+  const failures: unknown[] = [];
+  const usage = await Promise.all(sections.map((section, index) => readSection(section, index).catch((error: unknown) => (failures.push(error), null))));
+  if (failures.length === sections.length) throw failures[0];
+  for (const failure of failures) read.miss("section", failure);
+  return usage.flatMap((each) => each ?? [null]);
 }
