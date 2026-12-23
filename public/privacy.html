@@ -18,22 +18,22 @@
   <body>
     <main>
       <h1>Unfographic privacy policy</h1>
-      <p class="date">Last updated December 22, 2026</p>
+      <p class="date">Last updated December 23, 2026</p>
       <p>Unfographic is a Chrome extension that turns charts on X into lists. To do that, it sends images to an AI service.</p>
 
       <h2>Which images are sent</h2>
       <ul>
         <li><strong>If you haven't connected an account,</strong> an image is sent only when you click its Unfographic button.</li>
-        <li><strong>If "Read charts as I scroll" is on,</strong> large images on X go to the connected service before you click. This can include photos and screenshots. In the Chrome Web Store build, automatic checks start off. If you previously enabled them, reconnecting asks whether to resume. In the separate developer build the default is on for OpenRouter and off for ChatGPT. The extension remembers your choice for each service.</li>
+        <li><strong>If "Read charts as I scroll" is on,</strong> large images on X go to the connected service before you click. This can include photos and screenshots. In the Chrome Web Store build, automatic checks start off. If you previously enabled them for OpenRouter, reconnecting asks whether to resume. Connecting ChatGPT always starts with them off. In the separate developer build the default is on for OpenRouter and off for ChatGPT. The extension remembers your choice for each service.</li>
         <li><strong>If that setting is off,</strong> an image is sent only when you click.</li>
       </ul>
-      <p>The store build runs on x.com and offers free reads and OpenRouter. The developer build also runs on twitter.com and includes experimental ChatGPT and server owner options. It doesn't send the text of posts, your messages or a list of pages you visit.</p>
+      <p>The store build runs on x.com and offers free reads, OpenRouter and, from version 0.9.0, ChatGPT. The developer build also runs on twitter.com and includes server owner options. It doesn't send the text of posts, your messages or a list of pages you visit.</p>
 
       <h2>Where they go</h2>
       <ul>
         <li><strong>Free reads</strong> go to Unfographic's server, which runs on Cloudflare. It passes the image to OpenRouter, which passes it to the company that runs the AI model. Unfographic's server doesn't save the image or the result, unless you <a href="#shared-links">make a link</a> to it.</li>
         <li><strong>With OpenRouter connected,</strong> your browser sends images straight to OpenRouter, which forwards them to its AI provider under your account. The extension requests usage and remaining credit from OpenRouter to show in settings.</li>
-        <li><strong>With ChatGPT connected,</strong> your browser sends images straight to OpenAI, under your account.</li>
+        <li><strong>With ChatGPT connected,</strong> your browser sends images straight to OpenAI, under your account. OpenAI also receives a random ID for this installation, so your plan usage can be tied to it.</li>
         <li><strong>With an access key,</strong> images go to Unfographic's server, which saves the results and a copy of every chart it finds, with a link to the post. Access keys are only for the person who runs the server.</li>
       </ul>
       <p>What these companies keep is covered by their own policies: <a href="https://openrouter.ai/privacy">OpenRouter</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> and <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>.</p>
@@ -51,7 +51,7 @@
       </ul>
 
       <h2>What stays on your computer</h2>
-      <p>Chrome's storage for the extension holds your settings, your last 50 results with their image links, a list of the links you've shared, the random ID above, and your OpenRouter key or ChatGPT sign-in, including the email address on your ChatGPT account. The key and sign-in are sent only to the service they belong to. The store build encrypts the OpenRouter key, saved reads, shared link records (including deletion secrets) and installation ID using AES-GCM. Its non-exportable key lives in the same Chrome profile. Preferences and remaining counts are stored separately in plain form. This does not protect a compromised browser. The developer build stores its records without this encryption. Expired links disappear from settings but local records can remain until you change your links or uninstall.</p>
+      <p>Chrome's storage for the extension holds your settings, your last 50 results with their image links, a list of the links you've shared, the random ID above, and your OpenRouter key or ChatGPT sign-in, including the email address on your ChatGPT account. The key and sign-in are sent only to the service they belong to. The store build encrypts the OpenRouter key, the ChatGPT sign-in, saved reads, shared link records (including deletion secrets) and installation ID using AES-GCM. Its non-exportable key lives in the same Chrome profile. Preferences and remaining counts are stored separately in plain form. This does not protect a compromised browser. The developer build stores its records without this encryption. Expired links disappear from settings but local records can remain until you change your links or uninstall.</p>
       <p>Disconnecting an account in the settings deletes its key or sign-in from your computer. To revoke an OpenRouter key remotely, remove it in <a href="https://openrouter.ai/keys">OpenRouter settings</a>. Removing the extension deletes its local storage.</p>
 
       <h2>What Unfographic doesn't do</h2>

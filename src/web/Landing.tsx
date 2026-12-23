@@ -58,7 +58,8 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
             <h1><span>They want you</span> <span>to squint.</span> <span>Get the list.</span></h1>
             <p className="lede">A chart with 120 tiny labels keeps you on the post, and that is what gets it boosted. {appName} is a Chrome extension that turns the chart into a list you can search, sort and paste into a spreadsheet.</p>
             <p className="actions"><Get /></p>
-            <p className="aside">{storeUrl ? "" : "Coming to the Chrome Web Store. "}Your first {freeReads} charts are free.</p>
+            <p className="offer"><strong>Read {freeReads} charts free, with no sign-up.</strong> After that, use the ChatGPT plan you already pay for, or connect OpenRouter for usually under a cent a chart.</p>
+            {!storeUrl && <p className="aside">Coming to the Chrome Web Store.</p>}
           </div>
           <Morph example={example} />
         </section>
@@ -103,10 +104,19 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
         </section>
 
         <section className="band">
+          <h2>What it costs</h2>
+          <dl className="rows">
+            <div><dt>First {freeReads}</dt><dd>Free. Install the extension and click on a chart. You don’t need an account or a card.</dd></div>
+            <div><dt>ChatGPT</dt><dd>After that, sign in with ChatGPT Plus or Pro. Reads count toward the limits of your plan, and there is nothing more to pay.</dd></div>
+            <div><dt>OpenRouter</dt><dd>Or pay per chart with <a href="https://openrouter.ai">OpenRouter</a>, a prepaid account for AI models. Most charts cost less than a cent, and you set a spending cap when you connect. It is faster than ChatGPT.</dd></div>
+            <div><dt>To us</dt><dd>Nothing. There is no subscription and no {appName} account.</dd></div>
+          </dl>
+        </section>
+
+        <section className="band">
           <h2>The fine print</h2>
           <div className="print">
-            <div><h3>What it costs</h3><p>Your first {freeReads} charts are free. After that, connect your own OpenRouter account and set a spending cap there. You pay OpenRouter for what you read. There is no subscription and no {appName} account.</p></div>
-            <div><h3>Where your images go</h3><p>Nothing is sent until you click, unless you switch on reading ahead. A free read goes through our server to OpenRouter and its AI provider, and we keep neither the image nor the result. With your own OpenRouter account, images go straight from your browser to OpenRouter. <a href="/privacy">Privacy policy</a></p></div>
+            <div><h3>Where your images go</h3><p>Nothing is sent until you click, unless you switch on reading ahead. A free read goes through our server to OpenRouter and its AI provider, and we keep neither the image nor the result. With your own account, images go straight from your browser to OpenAI or OpenRouter. <a href="/privacy">Privacy policy</a></p></div>
             <div><h3>How far to trust it</h3><p>An AI model reads the chart, and it can miss a label or put a marker in the wrong place. Values it read off an axis start with ~. Check anything important against the image, which stays next to the list.</p></div>
             <div><h3>Open source</h3><p>The extension, the server and this page are MIT licensed. <a href={source}>Read the code on GitHub</a> or run it yourself.</p></div>
           </div>
@@ -122,7 +132,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
         <span>Made by <a href={"https://x.com/" + maker}>@{maker}</a></span>
         <a href={source}>Source</a>
         <a href="/privacy">Privacy</a>
-        <span>Not affiliated with X or OpenRouter.</span>
+        <span>Not affiliated with X, OpenAI or OpenRouter.</span>
       </footer>
     </div>
   );

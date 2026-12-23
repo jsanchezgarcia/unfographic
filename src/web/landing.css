@@ -8,6 +8,7 @@
 .hero h1 span { display: block; white-space: nowrap; }
 .hero .lede { max-width: 30em; margin: 30px 0 0; font-size: 20px; line-height: 1.45; }
 .hero .actions { margin: 26px 0 10px; }
+.landing .offer { max-width: 30em; margin: 0 0 8px; font-size: 16px; line-height: 1.45; }
 .landing .aside { margin: 0; color: var(--muted); font-size: 14px; }
 .button.big { min-height: 46px; padding: 10px 20px; font-size: 16px; font-weight: 650; }
 

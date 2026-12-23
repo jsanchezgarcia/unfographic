@@ -1,5 +1,4 @@
 import { type KeptRead, loadLocal, saveLocal, session } from "./storage";
-import { storeBuild } from "./store";
 import { type ReactNode, StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { appName, service } from "../src/core/brand";
@@ -60,7 +59,7 @@ const onX: ReadOnX = {
   keep: keepRead,
   keepLeft: (left) => saveLocal({ freeLeft: left }).catch(() => console.warn("Could not save the remaining count.")),
   picture: async () => prepareImage(await fetch(imageUrl).then((response) => (response.ok ? response.blob() : Promise.reject(new ReadError("The image couldn't be loaded from X."))))),
-  model: (chosen) => ownModel(chosen, storeBuild ? async () => null : accessToken),
+  model: (chosen) => ownModel(chosen, accessToken),
   endSession,
   installId,
   clicked,
@@ -173,7 +172,7 @@ function App() {
   );
   if (error?.kind === "used-up") return problem(
     left === 0 ? "You’ve used your free reads" : "Free reads aren’t available right now",
-    storeBuild ? "To keep reading, connect OpenRouter." : "To keep reading, connect OpenRouter or a paid ChatGPT account.",
+    "To keep reading, connect a paid ChatGPT account or OpenRouter.",
     settingsButton("Connect an account"),
   );
   if (error?.kind === "refused")
@@ -186,7 +185,7 @@ function App() {
       "Couldn’t read this image",
       error.message,
       <>
-        {error.kind === "limit" && <button className="button main" onClick={() => void settings().then(async ({ openrouter }) => window.open(openrouter ? await keyPage(openrouter) : storeBuild ? "https://openrouter.ai/keys" : planUsage, "_blank", "noreferrer"))}>Check your limit</button>}
+        {error.kind === "limit" && <button className="button main" onClick={() => void settings().then(async ({ openrouter }) => window.open(openrouter ? await keyPage(openrouter) : planUsage, "_blank", "noreferrer"))}>Check your limit</button>}
       </>,
     );
   return <div className="full"><Reader extraction={extraction} imageUrl={imageUrl} home={service} reading={reading} finishing={finishing}>{tools}</Reader></div>;

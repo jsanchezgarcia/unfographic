@@ -12,7 +12,7 @@ export async function settings(): Promise<Settings> {
   const stored = await loadLocal(["openrouter", "chatgpt", "key", "ahead", "aheadOpenRouter", "aheadChatGPT", "aheadOwner"]);
   const { openrouter } = stored;
   const key = storeBuild ? undefined : stored.key;
-  const chatgpt = !storeBuild && Boolean(stored.chatgpt?.tokens);
+  const chatgpt = Boolean(stored.chatgpt?.tokens);
   const preference = openrouter ? "aheadOpenRouter" : chatgpt ? "aheadChatGPT" : key ? "aheadOwner" : null;
   const ahead = preference ? stored[preference] ?? stored.ahead ?? (preference === "aheadOwner" || (!storeBuild && preference === "aheadOpenRouter")) : false;
   if (stored.ahead !== undefined) {
@@ -27,7 +27,6 @@ export type OwnModel = Model & { split?: boolean };
 
 export async function ownModel({ openrouter, chatgpt }: Settings, chatgptToken: () => Promise<string | null>): Promise<OwnModel | null> {
   if (openrouter) return { model: "anthropic/claude-haiku-5.5", effort: "none", baseUrl, apiKey: openrouter };
-  if (storeBuild) return null;
   const token = chatgpt ? await chatgptToken() : null;
   return token ? { model: "gpt-6-luna", effort: "none", baseUrl: "https://api.openai.com/v1", apiKey: token, chatgptPlan: true, split: true } : null;
 }

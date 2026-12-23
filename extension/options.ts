@@ -21,14 +21,12 @@ async function show() {
   find<HTMLInputElement>("key").value = key ?? "";
   find("scrolling").hidden = !preference;
   find("owner").hidden = storeBuild || !key && location.hash !== "#owner";
-  if (!storeBuild) {
-    find("default-ahead").textContent = "Automatic checks cost extra and start on by default.";
-    find("plan-connect").hidden = chatgpt;
-    find("plan-connected").hidden = !chatgpt;
-    if (chatgpt) {
-      const { email } = (await account()) ?? {};
-      find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "Disconnect OpenRouter to use ChatGPT."].filter(Boolean).join(" ");
-    }
+  if (!storeBuild) find("default-ahead").textContent = "Automatic checks cost extra and start on by default.";
+  find("plan-connect").hidden = chatgpt;
+  find("plan-connected").hidden = !chatgpt;
+  if (chatgpt) {
+    const { email } = (await account()) ?? {};
+    find("plan-use").textContent = [email && `Signed in as ${email}.`, openrouter && "Disconnect OpenRouter to use ChatGPT."].filter(Boolean).join(" ");
   }
   if (!openrouter) {
     if (storeBuild) find("default-ahead").textContent = (await loadLocal("aheadOpenRouter")).aheadOpenRouter
@@ -89,25 +87,24 @@ find("connect-button").addEventListener("click", async () => {
   button.disabled = false;
   await show();
 });
-if (!storeBuild) {
-  find("plan-button").addEventListener("click", async () => {
-    const button = find<HTMLButtonElement>("plan-button");
-    button.disabled = true;
-    say("Allow the two addresses Chrome asks about. Unfographic needs them only while you sign in. Then sign in to ChatGPT in the tab that opens.");
-    await connectChatgpt().then(
-      () => say("Connected. You can go back to X."),
-      (error: unknown) => {
-        say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
-      },
-    );
-    button.disabled = false;
-    await show();
-  });
-  find("plan-disconnect").addEventListener("click", async () => {
-    say((await disconnectChatgpt()) ? "Disconnected." : "Disconnected here. You can also remove Unfographic in ChatGPT's settings.");
-    await show();
-  });
-}
+find("plan-button").addEventListener("click", async () => {
+  const button = find<HTMLButtonElement>("plan-button");
+  button.disabled = true;
+  if (storeBuild) await removeLocal("aheadChatGPT");
+  say("Allow the addresses Chrome asks about, then sign in to ChatGPT in the tab that opens.");
+  await connectChatgpt().then(
+    () => say("Connected. You can go back to X."),
+    (error: unknown) => {
+      say(error instanceof SignInError ? error.message : "ChatGPT wasn't connected. Try again.");
+    },
+  );
+  button.disabled = false;
+  await show();
+});
+find("plan-disconnect").addEventListener("click", async () => {
+  say((await disconnectChatgpt()) ? "Disconnected." : "Disconnected here. You can also remove Unfographic in ChatGPT's settings.");
+  await show();
+});
 find("disconnect").addEventListener("click", async () => {
   await removeLocal("openrouter");
   say("Disconnected.");

@@ -1,12 +1,14 @@
 import { appName } from "../src/core/brand";
 import { base64Url } from "./openrouter";
 import { loadLocal, removeLocal, saveLocal } from "./storage";
+import { storeBuild } from "./store";
 
 const auth = "https://auth.openai.com";
 const resource = "https://api.openai.com/v1";
 const planScope = "chatgpt.tokens.use.direct";
 const scope = "openid profile email offline_access resource.invoke " + planScope;
 const signInAccess = { origins: ["http://127.0.0.1/*", auth + "/*"] };
+const modelAccess = { origins: ["https://api.openai.com/*"] };
 const endedCodes = ["invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"];
 
 type Tokens = { access: string; refresh: string; expiresAt: number };
@@ -122,7 +124,7 @@ async function signIn(): Promise<void> {
 }
 
 export async function connect(): Promise<void> {
-  if (!(await chrome.permissions.request(signInAccess))) throw new SignInError("Chrome needs your permission to finish signing in.");
+  if (!(await chrome.permissions.request({ origins: [...modelAccess.origins, ...signInAccess.origins] }))) throw new SignInError("Chrome needs your permission to finish signing in.");
   try {
     await signIn();
   } finally {
@@ -163,5 +165,6 @@ export const disconnect = (): Promise<boolean> =>
     const known = await account();
     const revoked = !known?.tokens || (await revoke(known.clientId, known.tokens.refresh));
     await removeLocal("chatgpt");
+    if (storeBuild) await chrome.permissions.remove(modelAccess);
     return revoked;
   });
