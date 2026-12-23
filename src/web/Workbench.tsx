@@ -3,7 +3,7 @@ import { appName } from "../core/brand";
 import { Mark } from "../reader/Mark";
 import "./landing.css";
 
-type Saved = { id: string; post?: string | null; seenAt?: string };
+type Saved = { id: string; post?: string | null; seenAt?: string; fit?: boolean };
 
 const shownAtFirst = 12;
 const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
@@ -13,6 +13,7 @@ export function Workbench({ read, error }: { read: (file: File) => void; error: 
   const [over, setOver] = useState(false);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [all, setAll] = useState(false);
+  const [misfits, setMisfits] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const pick = (file: File | null | undefined) => file && read(file);
@@ -37,6 +38,9 @@ export function Workbench({ read, error }: { read: (file: File) => void; error: 
     const picture = await response.blob();
     read(new File([picture], id, { type: picture.type }));
   };
+
+  const listed = misfits ? saved : saved.filter((chart) => chart.fit !== false);
+  const left = saved.filter((chart) => chart.fit === false).length;
 
   return (
     <div className="landing bench">
@@ -65,10 +69,10 @@ export function Workbench({ read, error }: { read: (file: File) => void; error: 
 
         {saved.length > 0 && (
           <section className="band">
-            <h2>Saved from X <small>{saved.length}</small></h2>
+            <h2>Saved from X <small>{listed.length}</small></h2>
             <div>
               <ul className="saved">
-                {saved.slice(0, all ? undefined : shownAtFirst).map((chart) => (
+                {listed.slice(0, all ? undefined : shownAtFirst).map((chart) => (
                   <li key={chart.id}>
                     <button onClick={() => void open(chart)} aria-label={"Read the chart saved " + (when(chart.seenAt) || "earlier")}>
                       <img src={"/api/charts/" + chart.id} alt="" loading="lazy" />
@@ -80,7 +84,10 @@ export function Workbench({ read, error }: { read: (file: File) => void; error: 
                   </li>
                 ))}
               </ul>
-              {!all && saved.length > shownAtFirst && <p className="actions"><button className="button" onClick={() => setAll(true)}>Show all {saved.length}</button></p>}
+              <p className="actions">
+                {!all && listed.length > shownAtFirst && <button className="button" onClick={() => setAll(true)}>Show all {listed.length}</button>}
+                {left > 0 && <button className="button" onClick={() => setMisfits(!misfits)}>{misfits ? "Hide" : "Include"} {left} with little to list</button>}
+              </p>
             </div>
           </section>
         )}

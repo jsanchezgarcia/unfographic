@@ -2,7 +2,7 @@ import { z } from "zod";
 import { linkDays } from "../src/core/links";
 import type { Extraction } from "../src/core/schema";
 
-export type SavedChart = { contentType: string; post: string | null; seenAt: string };
+export type SavedChart = { contentType: string; post: string | null; seenAt: string; fit?: boolean };
 
 export type Store = {
   get(key: string): Promise<string | null>;
