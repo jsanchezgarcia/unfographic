@@ -113,7 +113,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
         </section>
 
         <section className="band last">
-          <h2>{storeUrl ? "Get it" : "Not in the store yet"}</h2>
+          <h2>{storeUrl ? "Get it" : "Coming soon to the Chrome Web Store"}</h2>
           <p className="actions"><Get /></p>
         </section>
       </main>

@@ -4,6 +4,8 @@ Use only the store build. Hold submission until the updated privacy policy is li
 
 ## Listing
 
+**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (draft created, not submitted)
+
 **Title**  Unfographic
 
 **Short description**  Turn a crowded infographic on X into a list you can search and sort.
@@ -24,7 +26,7 @@ The extension keeps recent results and connection details on your device. Copy a
 
 Independent open-source project. Unaffiliated with X or OpenRouter.
 
-[Demo](https://unfographic.com/r/06017addc489f0c6a6bc) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://unfographic.com/privacy)
+[Demo](https://unfographic.com/r/b83f43a5a1d056423f99) · [Support](https://github.com/jsanchezgarcia/unfographic/issues) · [Privacy](https://unfographic.com/privacy)
 
 ## Dashboard
 
@@ -44,7 +46,7 @@ Declare website content, web history (image and post URLs), authentication infor
 
 ## Reviewer instructions
 
-Install, then use the yellow Unfographic button on the sample in the welcome tab. Search for nap, clear the search, sort, select two rows and open Summary. Copy as table and paste into a blank sheet. Escape closes the example. Click the extension icon to inspect settings. No credentials, payment, X session or model call needed. Reopen the sample at chrome-extension://EXTENSION_ID/welcome.html with the assigned ID. The example uses fixed local data. The public demo shows a completed result.
+Install, then use the yellow Unfographic button on the sample in the welcome tab. Search for nap, clear the search, sort, select two rows and open Summary. Copy as table and paste into a blank sheet. Escape closes the example. Click the extension icon to inspect settings. No credentials, payment, X session or model call needed. Reopen the sample at chrome-extension://lnachgkpkkehpnmkafkpkdfpmdmjgifb/welcome.html. The example uses fixed local data. The public demo shows a completed result.
 
 Live extraction requires a visible infographic in an X post. Hover the image and click Unfographic. Free reads are limited and a signed-in X session may be required. OpenRouter is optional. Do not provide personal credentials in reviewer notes.
 
