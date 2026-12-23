@@ -309,7 +309,7 @@ async function previewTags(env: Env, origin: string, id: string | null, link: Li
   };
   const original = link ? link.image : id && result && (await cardOf(env.STORE, id)) ? `${origin}/api/r/${id}/card` : null;
   return [
-    `<title>${escaped(result ? title + " · " + appName : appName)}</title>`,
+    `<title>${escaped(result ? title + " · " + appName : appName + ": the chart, as a list")}</title>`,
     `<meta name="description" content="${escaped(description)}" />`,
     ...(link ? ['<meta name="robots" content="noindex" />'] : []),
     '<meta name="twitter:card" content="summary_large_image" />',
