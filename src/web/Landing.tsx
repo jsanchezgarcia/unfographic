@@ -74,7 +74,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
 
         <section className="band wide">
           <h2>Try it on this chart</h2>
-          <p className="say">This is the reader the extension opens, with the chart above already read. Search for “pan”, change the sort, or press Compare and pick two rows.</p>
+          <p className="say">This is the reader the extension opens, with the chart above already read. Search for “knife”, change the sort, or press Compare and pick two rows.</p>
           <div className="stage" ref={demo} data-in-use={inUse} onPointerDown={() => setInUse(true)} onFocus={() => setInUse(true)}>{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
         </section>
 
