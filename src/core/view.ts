@@ -54,7 +54,7 @@ export function viewOf(extraction: Extraction) {
     headed,
     sectionOf: (item: PlacedItem) => labelIn(groups, item.group),
     categoryOf: (item: PlacedItem) => labelIn(categories, item.category),
-    noteOf: (item: PlacedItem) => (fromNotes ? restOfNote(item, columns) : (item.note ?? null)),
+    noteOf: (item: PlacedItem, shown: Column[] = columns) => (fromNotes ? restOfNote(item, shown) : (item.note ?? null)),
     rank,
     leaders: () => (axisSorts.length > 0 ? axisSorts : columnSorts.slice(0, 2)).map((option) => ({ ...option, ...rank(items, option.sort) })),
     outliers: () => columns.flatMap((column) => ranking(items, column.value).outliers.map((item) => ({ item, column }))),

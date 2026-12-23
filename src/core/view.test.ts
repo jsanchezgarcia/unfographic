@@ -27,6 +27,18 @@ it("orders by a column with unknown values last, and keeps section order otherwi
   expect(view.arrange("listed", { group: "g1" }).within.map(({ id }) => id)).toEqual(["0", "1"]);
 });
 
+it("keeps the parts of a note that the shown columns leave out", () => {
+  const view = viewOf(models);
+  expect(view.noteOf(view.items[0]!, [view.columns[0]!])).toBe("Open: yes");
+});
+
+it("filters by category and section together", () => {
+  const view = viewOf({ ...models, categories: [{ id: "c1", label: "Open" }, { id: "c2", label: "Closed" }], items: models.items.map((item, i) => ({ ...item, category: i % 2 ? "c1" : "c2" })) });
+  expect(view.categories.map(({ label }) => label)).toEqual(["Open", "Closed"]);
+  expect(view.arrange("listed", { category: "c1" }).within.map(({ id }) => id)).toEqual(["1", "3"]);
+  expect(view.arrange("nonsense", { category: "c1", group: "g2" }).within.map(({ id }) => id)).toEqual(["3"]);
+});
+
 it("shows the same note and section on screen and in a copied table", () => {
   const view = viewOf(models);
   const [heads, first] = tableRows(models);

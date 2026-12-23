@@ -24,11 +24,10 @@ async function createOrLoadKey() {
       const read = keys.get("local");
       read.onsuccess = () => {
         if (read.result) return resolve(read.result);
-        const written = keys.put(candidate, "local");
-        written.onsuccess = () => resolve(candidate);
-        written.onerror = () => reject(written.error);
+        keys.put(candidate, "local");
+        keys.transaction.oncomplete = () => resolve(candidate);
       };
-      read.onerror = () => reject(read.error);
+      keys.transaction.onabort = keys.transaction.onerror = () => reject(keys.transaction.error);
       db.close();
     };
   });
@@ -60,12 +59,18 @@ export async function loadLocal(names: string | string[]) {
   if (!storeBuild) return records;
   for (const [name, record] of Object.entries(records)) {
     if (!sensitive.has(name)) continue;
-    const secret = await localKey();
+    const open = async () => crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(record.iv), additionalData: encode(name) }, await localKey(), decode(record.data));
+    // Another page may have replaced a lost key since this one cached it, so look again before giving up.
+    const bytes = await open().catch(() => { key = undefined; return open(); }).catch(() => null);
+    if (bytes) {
+      records[name] = JSON.parse(new TextDecoder().decode(bytes));
+      continue;
+    }
     // A record sealed with a key that no longer exists can never be read. Drop it so the person can reconnect.
-    const bytes = await Promise.resolve().then(() => crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(record.iv), additionalData: encode(name) }, secret, decode(record.data))).catch(() => null);
-    if (bytes) records[name] = JSON.parse(new TextDecoder().decode(bytes));
-    else {
-      delete records[name];
+    delete records[name];
+    const now = (await chrome.storage.local.get(name))[name];
+    if (now?.iv === record.iv && now?.data === record.data) {
+      console.warn("Removed a saved record that could not be opened:", name);
       await chrome.storage.local.remove(name);
     }
   }

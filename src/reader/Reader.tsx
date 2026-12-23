@@ -35,7 +35,7 @@ function Filters({ name, options, value, onChange }: {
     <div className="filters" role="group" aria-label={name}>
       <button aria-label={`All ${name}`} aria-pressed={!value} onClick={() => onChange("")}>All</button>
       {options.map(({ id, label }) => (
-        <button key={id} title={label} aria-pressed={value === id} onClick={() => onChange(value === id ? "" : id)}>{label}</button>
+        <button key={id} aria-pressed={value === id} onClick={() => onChange(value === id ? "" : id)}>{label}</button>
       ))}
     </div>
   );
@@ -46,7 +46,7 @@ function Rows({ items, rankOf, columns, noteOf, tagOf, sectionOf, needle = "", s
   items: PlacedItem[];
   rankOf: (item: PlacedItem) => number | null;
   columns: Column[];
-  noteOf: (item: PlacedItem) => string | null;
+  noteOf: (item: PlacedItem, shown: Column[]) => string | null;
   tagOf: (item: PlacedItem) => string;
   sectionOf?: (item: PlacedItem) => string;
   needle?: string;
@@ -64,7 +64,7 @@ function Rows({ items, rankOf, columns, noteOf, tagOf, sectionOf, needle = "", s
       )}
       {items.map((item, index) => {
         const section = sectionOf?.(item);
-        const note = noteOf(item);
+        const note = noteOf(item, columns);
         const tag = tagOf(item);
         const interactive = item.position || selection.comparing;
         const indexInPair = selection.pinned.indexOf(item.id);
@@ -183,15 +183,16 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
       <div className="body">
         <div className="pane">
           <div className="tabs">
-            <div role="tablist">
+            <div role={items.length > 0 ? "tablist" : undefined} aria-label="Views">
               {items.length > 0 && tabs.map((name) => (
                 <button
-                  key={name} role="tab" id={"tab-" + name} aria-controls="tab-panel" aria-selected={shown === name} tabIndex={shown === name ? 0 : -1}
+                  key={name} role="tab" id={"tab-" + name} aria-controls="tab-panel" aria-selected={shown === name} tabIndex={name === (tabs.includes(shown) ? shown : tabs[0]) ? 0 : -1}
                   onClick={() => { setTab(name); setComparing(false); setPinned([]); preview.current?.(null); }}
                   onKeyDown={(event) => {
                     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
                     const next = step && event.currentTarget.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')[(tabs.indexOf(name) + step + tabs.length) % tabs.length];
                     if (!next) return;
+                    event.preventDefault();
                     next.focus();
                     next.click();
                   }}
@@ -240,7 +241,7 @@ export function Reader({ extraction, imageUrl, home, onHome, reading = false, fi
               {selected.length < 2 && <p>{selected.length ? "Pick another item" : "Pick two items to compare"}</p>}
             </div>
           )}
-          <div className="scroll" key={shown} id="tab-panel" role={items.length > 0 ? "tabpanel" : undefined} aria-labelledby={items.length > 0 ? "tab-" + shown : undefined} tabIndex={-1} ref={scroll}>
+          <div className="scroll" key={shown} id="tab-panel" role={items.length > 0 ? "tabpanel" : undefined} aria-labelledby={items.length > 0 ? "tab-" + shown : undefined} tabIndex={shown === "list" ? -1 : 0} ref={scroll}>
             {shown === "list" && items.length === 0 && (needle ? <p className="empty">Still looking…</p> : <div className="waiting" aria-hidden="true">{[62, 44, 71, 53, 66, 48, 58].map((width) => <i key={width} style={{ width: width + "%" }} />)}</div>)}
             {shown === "list" && items.length > 0 && (
               <>

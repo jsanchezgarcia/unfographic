@@ -54,14 +54,14 @@
 .reader .controls input { flex: 1 4 130px; min-width: 0; }
 .reader .controls .sort { flex: 0 1 176px; min-width: 0; cursor: pointer; }
 .reader .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.reader .filters button { max-width: min(100%, 34ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+.reader .filters button { max-width: 100%; overflow-wrap: anywhere; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
 @media (hover: hover) { .reader .filters button:not([aria-pressed="true"]):hover { background: var(--hover); border-color: var(--muted); } }
 .reader .filters button { transition: transform 120ms var(--ease-out); }
 .reader .filters button:active { transform: scale(0.97); }
 .reader .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 @media (max-height: 740px) {
   .reader .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; margin-top: 6px; }
-  .reader .filters button { flex: none; }
+  .reader .filters button { flex: none; max-width: 30ch; text-align: left; }
   .reader .list-tools { padding-block: 4px 8px; max-height: 50%; }
 }
 .reader .scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 32px; outline: 0; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }

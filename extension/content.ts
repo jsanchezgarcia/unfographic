@@ -122,7 +122,6 @@ function prepare(imageUrl: string, post: string | null): Overlay {
   started.add(imageUrl);
   const backdrop = document.createElement("div");
   backdrop.setAttribute("role", "dialog");
-  backdrop.setAttribute("aria-modal", "true");
   backdrop.setAttribute("aria-label", appName);
   backdrop.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:none;place-items:center;background:rgba(0,0,0,.6)";
   const frame = document.createElement("iframe");

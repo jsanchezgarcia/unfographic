@@ -14,8 +14,8 @@
   --danger: light-dark(#b3261e, #ff9a90);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
-@font-face { font-family: "Schibsted Fallback"; src: local("Arial"), local("Liberation Sans"); size-adjust: 104%; }
-@font-face { font-family: "Schibsted Fallback"; font-weight: 600 900; src: local("Arial Bold"), local("Arial"), local("Liberation Sans Bold"); size-adjust: 101%; }
+@font-face { font-family: "Schibsted Fallback"; font-weight: 100 649; src: local("Arial"), local("Liberation Sans"); size-adjust: 104%; }
+@font-face { font-family: "Schibsted Fallback"; font-weight: 650 900; src: local("Arial Bold"), local("Arial"), local("Liberation Sans Bold"); size-adjust: 101%; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Schibsted Grotesk Variable", "Schibsted Fallback", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 button, input, select { font: inherit; color: inherit; }
@@ -51,4 +51,4 @@ dialog[open]::backdrop { transition: opacity 180ms var(--ease-out); }
   dialog[open]::backdrop { opacity: 0; }
 }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }

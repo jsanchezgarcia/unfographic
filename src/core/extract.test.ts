@@ -22,7 +22,13 @@ describe("a read keeps its items when a side question fails", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([["the scales", busy("numeric scale")], ["the arrows", busy("draw arrows")], ["the header", busy("Describe")]])("%s", async (_, fail) => {
-    expect((await read(fail)).extraction.items.map(({ label }) => label)).toEqual(["A", "B"]);
+    const { extraction, missed } = await read(fail);
+    expect(extraction.items.map(({ label }) => label)).toEqual(["A", "B"]);
+    expect(missed).toHaveLength(1);
+  });
+
+  it("reports nothing missed when every question is answered", async () => {
+    expect((await read(() => null)).missed).toEqual([]);
   });
 
   it("a header with a plot outside the image", async () => {

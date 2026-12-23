@@ -105,7 +105,7 @@ async function createResult(request: Request, env: Env, context: Context): Promi
   const id = await imageId(bytes);
   const known = await env.STORE.get(id);
   const stored = known && known !== "none" ? (JSON.parse(known) as Stored) : null;
-  if (stored?.version === readVersion) return stored.nothing ? json({ error: nothingFound }, 422) : eventStream(async (send) => replay(id, stored, send), context);
+  if (stored?.version === readVersion && !stored.partial) return stored.nothing ? json({ error: nothingFound }, 422) : eventStream(async (send) => replay(id, stored, send), context);
 
   const ahead = request.headers.has("x-skim-hover");
   const claimRead = () => askLedger<Claim>(env.LEDGER, { ask: "claim", image: id, limit: Math.floor(Number(env.DAILY_NEW_IMAGE_LIMIT) * (ahead ? 0.5 : 1)) });
@@ -117,7 +117,7 @@ async function createResult(request: Request, env: Env, context: Context): Promi
     const renewal = setInterval(() => void askLedger<boolean>(env.LEDGER, { ask: "renew", image: id }).catch(() => {}), renewEvery);
     try {
       send({ id });
-      const { extraction } = await extract({
+      const { extraction, missed } = await extract({
         image: new Uint8Array(bytes),
         detail: detail ? new Uint8Array(await detail.arrayBuffer()) : undefined,
         mime,
@@ -135,12 +135,13 @@ async function createResult(request: Request, env: Env, context: Context): Promi
           result = known;
           return replay(id, stored, send);
         }
+        if (missed.length > 0) return send({ error: "The image couldn't be read. Try again." });
         result = JSON.stringify({ nothing: true, version: readVersion });
         await env.STORE.put(id, result, { expirationTtl: nothingKeptSeconds });
         return send({ error: nothingFound, nothing: true });
       }
       await env.STORE.put("image:" + id, bytes, { metadata: { contentType: mime } });
-      result = JSON.stringify({ ...extraction, version: readVersion });
+      result = JSON.stringify({ ...extraction, version: readVersion, ...(missed.length > 0 ? { partial: true } : {}) });
       await env.STORE.put(id, result);
       send({ done: true });
     } catch (error) {
@@ -203,8 +204,9 @@ async function freeRead(request: Request, env: Env, context: Context): Promise<R
   return eventStream(async (send) => {
     const budget = new Budget(freeReadDollars);
     let failure: ReadEvent | null = null;
+    let partial = false;
     try {
-      const { extraction } = await extract({
+      const { extraction, missed } = await extract({
         image: new Uint8Array(bytes),
         detail: detail ? new Uint8Array(await detail.arrayBuffer()) : undefined,
         mime,
@@ -219,20 +221,21 @@ async function freeRead(request: Request, env: Env, context: Context): Promise<R
         onListed: () => send({ listed: true }),
         onValuesReady: () => send({ valuesReady: true }),
       });
-      if (nothingToList(extraction)) failure = { error: nothingFound, nothing: true };
+      partial = missed.length > 0;
+      if (nothingToList(extraction)) failure = partial ? { error: "The image couldn't be read. Try again." } : { error: nothingFound, nothing: true };
     } catch (error) {
       const spent = error instanceof ExtractError && keySpent(error);
       console.error("A free read failed" + (error instanceof ExtractError && error.status ? " with status " + error.status : "") + ".");
       failure = spent ? { error: freeReadsUsedUp, usedUp: true } : { error: "The image couldn't be read. Try again." };
     }
     const used = await askLedger<number>(env.LEDGER, { ask: "finish-free", read, person, refund: freeReadDollars - budget.close(), worked: !failure });
-    send(failure ?? { done: true, left: Math.max(0, freeReads - used) });
+    send(failure ?? { done: true, left: Math.max(0, freeReads - used), ...(partial ? { partial } : {}) });
   }, context);
 }
 
-type Stored = Extraction & { version?: number; nothing?: true };
+type Stored = Extraction & { version?: number; nothing?: true; partial?: true };
 
-function replay(id: string, { version: _, nothing, ...patch }: Stored, send: (event: ReadEvent) => void) {
+function replay(id: string, { version: _, partial: __, nothing, ...patch }: Stored, send: (event: ReadEvent) => void) {
   send({ id });
   if (nothing) return send({ error: nothingFound, nothing: true });
   const { takeaways, ...rest } = patch;
@@ -422,7 +425,7 @@ export default {
     if (pathname === "/api/check" && request.method === "POST") return checkForChart(request, env);
     if (result?.[2] === "/share" && request.method === "POST") return shareResult(request, env, result[1]!);
     if (result?.[2] === "/share" && request.method === "DELETE") {
-      if (!env.ACCESS_KEY) return json({ error: "Not found." }, 404);
+      if (!env.ACCESS_KEY || (await env.STORE.get(sharedKey(result[1]!))) === null) return json({ error: "Not found." }, 404);
       await Promise.all([sharedKey, cardKey].map((key) => env.STORE.delete(key(result[1]!))));
       return json({ removed: true });
     }

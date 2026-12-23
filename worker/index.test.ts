@@ -264,12 +264,16 @@ describe("worker", () => {
     const share = (method: string, headers = {}) => call(new Request("https://unfographic.test/api/r/" + id + "/share", { method, headers }), env);
     const seen = async () => (await call(new Request("https://unfographic.test/api/r/" + id), env)).status;
 
-    await share("POST", key);
+    expect((await share("DELETE", key)).status).toBe(404);
+    await call(new Request("https://unfographic.test/api/r/" + id + "/share", { method: "POST", headers: { ...key, "content-type": "image/jpeg" }, body: new Uint8Array([7]) }), env);
     expect(await seen()).toBe(200);
     expect((await share("DELETE")).status).toBe(401);
+    expect((await share("DELETE", { authorization: "Bearer wrong" })).status).toBe(401);
     expect(await seen()).toBe(200);
     expect((await share("DELETE", key)).status).toBe(200);
     expect(await seen()).toBe(401);
+    expect((await call(new Request("https://unfographic.test/api/r/" + id + "/card", { headers: key }), env)).status).toBe(404);
+    expect((await call(new Request("https://unfographic.test/api/r/" + id + "/share", { method: "DELETE" }), { ...env, ACCESS_KEY: undefined })).status).toBe(404);
   });
 
   it("says whether an image looks like a chart, for people with the key", async () => {
@@ -345,6 +349,27 @@ describe("worker", () => {
     expect((await read(post([1]), env)).at(-1)).toEqual({ done: true });
     expect(model).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+
+  it("reads an image again when the first read lost its title", async () => {
+    const env = fakeEnv();
+    const model = stubModel();
+    const working = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init: { body: string }) => (init.body.includes('"name":"header"') ? new Response("Busy", { status: 503 }) : working(url, init)));
+    const first = await read(post([4]), env);
+    expect(first.at(-1)).toEqual({ done: true });
+    const title = async () => ((await (await call(new Request("https://unfographic.test/api/r/" + first[0]!.id), env)).json()) as { title: string }).title;
+    expect(await title()).toBe("");
+
+    vi.stubGlobal("fetch", working);
+    const later = Date.now() + 180_000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+    expect((await read(post([4]), env)).at(-1)).toEqual({ done: true });
+    clock.mockRestore();
+    expect(await title()).toBe("Places");
+    expect(model).toHaveBeenCalledTimes(2);
+    expect((await read(post([4]), env)).at(-1)).toEqual({ done: true });
+    expect(model).toHaveBeenCalledTimes(2);
   });
 
   it("keeps an older result when reading the image again finds nothing", async () => {

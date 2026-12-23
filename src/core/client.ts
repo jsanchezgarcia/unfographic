@@ -7,7 +7,7 @@ const detailEdge = 2000;
 
 export type PreparedImage = Size & { blob: Blob; detail: Blob | null };
 
-export type ReadEvent = { id: string } | { patch: Patch } | { listed: true } | { valuesReady: true } | { done: true; left?: number } | { error: string; nothing?: true; usedUp?: true };
+export type ReadEvent = { id: string } | { patch: Patch } | { listed: true } | { valuesReady: true } | { done: true; left?: number; partial?: boolean } | { error: string; nothing?: true; usedUp?: true };
 
 export class ReadError extends Error {
   constructor(message: string, readonly status: number | null = null, readonly detail: string | null = null) {
@@ -41,7 +41,7 @@ async function draw(bitmap: ImageBitmap, edge: number): Promise<Size & { blob: B
 export type ReadProgress = (extraction: Extraction, listed: boolean, valuesReady: boolean) => void;
 type ReadOptions = { service?: string; route?: string; headers?: Record<string, string>; onChange: ReadProgress };
 
-export async function readImage({ blob, detail, width, height }: PreparedImage, { service = "", route = "/api/extract", headers, onChange }: ReadOptions): Promise<{ id: string; extraction: Extraction; left?: number }> {
+export async function readImage({ blob, detail, width, height }: PreparedImage, { service = "", route = "/api/extract", headers, onChange }: ReadOptions): Promise<{ id: string; extraction: Extraction; left?: number; partial: boolean }> {
   const body = new FormData();
   body.set("image", blob);
   if (detail) body.set("detail", detail);
@@ -59,6 +59,7 @@ export async function readImage({ blob, detail, width, height }: PreparedImage, 
   let id = "";
   let done = false;
   let left: number | undefined;
+  let partial = false;
   let listed = false;
   let valuesReady = false;
   let buffer = "";
@@ -81,12 +82,13 @@ export async function readImage({ blob, detail, width, height }: PreparedImage, 
       if ("done" in event) {
         done = true;
         left = event.left;
+        partial = Boolean(event.partial);
       }
     }
     if (extraction !== before || listed !== listedBefore || readyBefore !== valuesReady) onChange(extraction, listed, valuesReady);
   }
   if (!done) throw new ReadError("The connection dropped before the chart was finished. Try again.");
-  return { id, extraction, left };
+  return { id, extraction, left, partial };
 }
 
 type ShareOptions = { extraction: Extraction; imageUrl: string; service?: string; headers?: Record<string, string>; post?: string | null };

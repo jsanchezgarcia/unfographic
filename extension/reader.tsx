@@ -74,8 +74,9 @@ async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }
   let extraction = empty;
   let listed = false;
   let valuesReady = false;
+  let complete = true;
   try {
-    await extract({
+    complete = (await extract({
       image: await bytes(blob),
       detail: detail ? await bytes(detail) : undefined,
       mime: blob.type,
@@ -84,14 +85,15 @@ async function readOnOwnAccount(model: OwnModel, { blob, detail, width, height }
       onPatch: (patch) => onChange((extraction = applyPatch(extraction, patch)), listed, valuesReady),
       onListed: () => onChange(extraction, (listed = true), false),
       onValuesReady: () => onChange(extraction, true, (valuesReady = true)),
-    });
+    })).missed.length === 0;
   } catch (error) {
     if (!(error instanceof ExtractError)) throw error;
     if (!storeBuild && error.status === 401 && model.chatgptPlan) await endSession(model.apiKey);
     throw explain(error, model.chatgptPlan);
   }
-  await keepRead(extraction);
-  if (nothingToList(extraction)) throw new ReadError(nothingFound, 422);
+  // A read that lost its title or scales is shown, but read again next time.
+  if (complete) await keepRead(extraction);
+  if (nothingToList(extraction)) throw complete ? new ReadError(nothingFound, 422) : new ReadError("The image couldn't be read. Try again.");
 }
 
 async function read(ahead: boolean, onChange: ReadProgress): Promise<string | null> {
@@ -133,8 +135,8 @@ async function readOnce(chosen: Settings, ahead: boolean, onChange: ReadProgress
         throw error instanceof ReadError && error.status === 401 ? new ReadError(keyRefused, 401) : error;
       })
     ).id;
-  const { extraction, left } = await readImage(prepared, { service, route: "/api/free", headers: { [installHeader]: await installId() }, onChange });
-  await keepRead(extraction);
+  const { extraction, left, partial } = await readImage(prepared, { service, route: "/api/free", headers: { [installHeader]: await installId() }, onChange });
+  if (!partial) await keepRead(extraction);
   await saveLocal({ freeLeft: left }).catch(() => console.warn("Could not save the remaining count."));
   return null;
 }

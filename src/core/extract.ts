@@ -110,7 +110,8 @@ export type ExtractResult = {
   seconds: number;
   firstItemSeconds: number | null;
   listedSeconds: number;
-  headerSeconds: number;
+  headerSeconds: number | null;
+  missed: string[];
   usage: Array<Record<string, unknown> | null>;
 };
 
@@ -147,11 +148,14 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
 
   const plain = new AbortController();
   let isList = false;
-  const optional = <T>(work: Promise<T>) =>
-    work.catch((error: unknown) => {
-      if (!quiet && !plain.signal.aborted) console.error(error instanceof Error ? error.message : error);
-      return null;
-    });
+  const missed: string[] = [];
+  const miss = (error: unknown, part?: string, stop?: AbortSignal) => {
+    if (stop?.aborted || (error instanceof Error && error.name === "AbortError")) return null;
+    if (part) missed.push(part);
+    if (!quiet) console.error(error instanceof Error ? error.message : error);
+    return null;
+  };
+  const optional = <T>(work: Promise<T>, part?: string, stop?: AbortSignal) => work.catch((error: unknown) => miss(error, part, stop));
   const addPlain = (patch: Patch | null) => {
     if (!isList) add(patch);
   };
@@ -338,15 +342,16 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       }
       return usages;
     };
-    const read = await Promise.allSettled(sections.map(readSection));
-    const failed = read.find((section) => section.status === "rejected");
-    if (failed && read.every((section) => section.status === "rejected")) throw failed.reason;
-    return read.flatMap((section) => (section.status === "fulfilled" ? section.value : []));
+    const failures: unknown[] = [];
+    const read = await Promise.all(sections.map((section, index) => readSection(section, index).catch((error: unknown) => (failures.push(error), null))));
+    if (failures.length === sections.length) throw failures[0];
+    for (const failure of failures) miss(failure, "section");
+    return read.flatMap((usage) => usage ?? [null]);
   };
 
-  const headerRead = optional(readHeader()).then((header) => header ?? { usage: [], seconds: elapsed() });
-  const arrowsRead = optional(readArrows());
-  const readChart = Promise.all([readItems(), arrowsRead, optional(readScales())]);
+  const headerRead = optional(readHeader(), "header").then((header) => header ?? { usage: [null], seconds: null });
+  const arrowsRead = optional(readArrows(), "arrows", plain.signal);
+  const readChart = Promise.all([readItems(), arrowsRead, optional(readScales(), "scales", plain.signal)]);
   readChart.catch(() => {});
   const readBody = async () => {
     const outline = await outlineRead;
@@ -399,5 +404,5 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
   const positionsUsage = await optional(checkPositions());
   onValuesReady?.();
   const summaryUsage = await optional(writeSummary());
-  return { extraction, seconds: elapsed(), firstItemSeconds, listedSeconds, headerSeconds: header.seconds, usage: [...bodyUsage, ...header.usage, ...(positionsUsage ?? [null]), ...(summaryUsage ?? [null])] };
+  return { extraction, seconds: elapsed(), firstItemSeconds, listedSeconds, headerSeconds: header.seconds, missed, usage: [...bodyUsage, ...header.usage, ...(positionsUsage ?? [null]), ...(summaryUsage ?? [null])] };
 }
