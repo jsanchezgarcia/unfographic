@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ask, type Ask, ExtractError, type Model } from "./ask";
-import { base64 } from "./base64";
+import { ExtractError, type Model } from "./ask";
+import { askerFor, type Asker, type Kind, type Question } from "./questions";
 import { crowded } from "./insights";
 import { applyPatch, empty, lineParser, type Patch, type Size } from "./lines";
 import { Extraction, type Item, type Position } from "./schema";
@@ -132,10 +132,13 @@ function parseAs<T>(schema: z.ZodType<T>, content: string): T {
   return parsed.data;
 }
 
-export async function extract({ image, detail, mime, size, quiet, split, onPatch, onListed, onValuesReady, ...options }: ExtractOptions): Promise<ExtractResult> {
+export function extract({ image, detail, mime, size, quiet, split, onPatch, onListed, onValuesReady, ...model }: ExtractOptions): Promise<ExtractResult> {
+  return extractWith(askerFor(model, { image, detail, mime }), { size, quiet, split, onPatch, onListed, onValuesReady });
+}
+
+export async function extractWith(ask: Asker, { size, quiet, split, onPatch, onListed, onValuesReady }: Pick<ExtractOptions, "size" | "quiet" | "split" | "onPatch" | "onListed" | "onValuesReady">): Promise<ExtractResult> {
   const started = performance.now();
   const elapsed = () => (performance.now() - started) / 1000;
-  const shared = { ...options, imageUrl: "data:" + mime + ";base64," + base64(image) };
 
   let extraction = empty;
   let firstItemSeconds: number | null = null;
@@ -160,10 +163,10 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     if (!isList) add(patch);
   };
 
-  const outlineRead = ask({ ...shared, prompt: outlinePrompt(split) }).catch(() => null);
+  const outlineRead = ask("outline", { prompt: outlinePrompt(split) }).catch(() => null);
   const inQuadrants = split ? outlineRead.then((outline) => /^quadrants$/im.test(outline?.content ?? "")) : Promise.resolve(false);
 
-  const askIf = async (wanted: Promise<boolean>, { onText, signal, ...request }: Ask & { onText: (text: string) => void; signal: AbortSignal }) => {
+  const askIf = async (wanted: Promise<boolean>, kind: Kind, { onText, signal, ...request }: Question & { onText: (text: string) => void; signal: AbortSignal }) => {
     const unwanted = new AbortController();
     let open = false;
     let held = "";
@@ -172,7 +175,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       open = true;
       onText(held);
     });
-    const reply = await ask({ ...request, signal: AbortSignal.any([signal, unwanted.signal]), onText: (text) => (open ? onText(text) : (held += text)) });
+    const reply = await ask(kind, { ...request, signal: AbortSignal.any([signal, unwanted.signal]), onText: (text) => (open ? onText(text) : (held += text)) });
     await opened;
     unwanted.signal.throwIfAborted();
     return reply;
@@ -200,8 +203,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
         else if (!alreadyRead(extraction.items, item)) add({ items: [item] });
         if (quadrant.top && order === "down" && found > 0 && straysInARow === 3) done.abort();
       };
-      const reply = await askIf(inQuadrants, {
-        ...shared,
+      const reply = await askIf(inQuadrants, order === "across" ? "quadrantAcross" : "quadrant", {
         signal: AbortSignal.any([plain.signal, done.signal, stopped]),
         prompt: itemsPrompt(size, quadrant, order),
         onText: (text) => {
@@ -232,7 +234,6 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     let parse = lineParser(size);
     let pending = "";
     const request = {
-      ...shared,
       signal: plain.signal,
       prompt: itemsPrompt(size),
       onText: (text: string) => {
@@ -241,7 +242,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
         for (const line of lines) addPlain(parse(line));
       },
     };
-    const { content, usage } = await (wanted ? askIf(wanted, request) : ask(request));
+    const { content, usage } = await (wanted ? askIf(wanted, "items", request) : ask("items", request));
     addPlain(parse(pending));
     const mostlyHeadings = extraction.groups.length > 4 && extraction.groups.length > extraction.items.length * 2;
     if (extraction.items.length > 0 && !mostlyHeadings) return [usage];
@@ -250,8 +251,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       if (extraction.kind !== "table") return [usage];
     }
 
-    const retry = await ask({
-      ...shared,
+    const retry = await ask("itemsAsJson", {
       signal: plain.signal,
       prompt: itemsAsJsonPrompt(size) + (extraction.kind === "table" ? " This is a table, so return one item per row: label is the row's first cell, even when it is only a number, and note is its other cells as name: value pairs, using the column headings as names. The heading row is not an item." : ""),
       format: { type: "json_schema", json_schema: { name: "items", schema: z.toJSONSchema(Items) } },
@@ -281,8 +281,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
 
   const readHeader = async () => {
     const askHeader = async () => {
-      const { content, usage } = await ask({
-        ...shared,
+      const { content, usage } = await ask("header", {
         prompt: headerPrompt,
         format: { type: "json_schema", json_schema: { name: "header", schema: z.toJSONSchema(Header) } },
       });
@@ -297,10 +296,10 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     return { usage: second ? [first.usage, usage] : [usage], seconds: elapsed() };
   };
 
-  const readArrows = async () => ask({ ...shared, signal: plain.signal, prompt: arrowsPrompt, effort: "low" });
+  const readArrows = async () => ask("arrows", { signal: plain.signal, prompt: arrowsPrompt });
 
   const readScales = async () => {
-    const { content, usage } = await ask({ ...shared, signal: plain.signal, prompt: scalesPrompt(size) });
+    const { content, usage } = await ask("scales", { signal: plain.signal, prompt: scalesPrompt(size) });
     const scales = parseScales(content, size);
     if (scales) addPlain({ scales });
     return usage;
@@ -308,7 +307,6 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
 
   const readSections = async (sections: Section[]) => {
     const groups = sections.length > 1 ? sections.map(({ heading }, index) => ({ id: "g" + (index + 1), label: heading })) : [];
-    const imageUrl = detail ? "data:" + mime + ";base64," + base64(detail) : shared.imageUrl;
     const readSection = async (section: Section, index: number) => {
       const parse = sectionParser(section);
       let count = 0;
@@ -326,9 +324,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
       const usages: Array<Record<string, unknown> | null> = [];
       for (let attempt = 0; attempt < 2 && count < section.count * 0.9; attempt++) {
         let pending = "";
-        const { usage } = await ask({
-          ...shared,
-          imageUrl,
+        const { usage } = await ask("section", {
           prompt: sectionPrompt(section),
           maxTokens: Math.min(16_000, 2_000 + section.count * 150),
           onText: (text) => {
@@ -377,7 +373,7 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
     const { columns, fromNotes } = columnsOf(extraction);
     if (fromNotes || columns.length < 2) return null;
     const check = async (items: Item[]) => {
-      const { content, usage } = await ask({ ...shared, prompt: positionsPrompt(size, items), effort: "low" });
+      const { content, usage } = await ask("positions", { prompt: positionsPrompt(size, items) });
       const moved = parseMoves(content, size, items);
       if (moved.length > 0) add({ moved });
       return usage;
@@ -389,15 +385,15 @@ export async function extract({ image, detail, mime, size, quiet, split, onPatch
   const writeSummary = async () => {
     const prompt = summaryPrompt(extraction);
     if (!prompt) return null;
-    const write = async (prompt: string, fewest: number) => {
-      const { content, usage } = await ask({ ...options, prompt, effort: "low" });
+    const write = async (kind: Kind, prompt: string, fewest: number) => {
+      const { content, usage } = await ask(kind, { prompt });
       const summary = content.split("\n").map((line) => line.replace(/^[-*\u2022]\s+/, "").trim()).filter(Boolean);
       const usable = summary.length >= fewest && summary.length <= 6;
       if (usable) add({ summary });
       return { summary: usable ? summary : null, usage };
     };
-    const draft = await write(prompt, 2);
-    const checked = draft.summary && (await optional(write(summaryCheckPrompt(extraction, draft.summary)!, 1)));
+    const draft = await write("summary", prompt, 2);
+    const checked = draft.summary && (await optional(write("summaryCheck", summaryCheckPrompt(extraction, draft.summary)!, 1)));
     return [draft.usage, ...(checked ? [checked.usage] : [])];
   };
 
