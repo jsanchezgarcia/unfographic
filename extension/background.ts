@@ -3,6 +3,7 @@ import { session } from "./storage";
 import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
+import { looksLikePhoto } from "./photo-check";
 import type { CheckRequest, Permit, Shortcut, Verdict } from "./messages";
 
 const longEdge = 512;
@@ -27,7 +28,7 @@ async function save({ image, post }: CheckRequest): Promise<void> {
 
 const pending = new Map<string, Promise<Verdict>>();
 
-async function shrink(picture: Blob): Promise<Blob> {
+async function shrink(picture: Blob): Promise<{ photo: boolean; jpeg: () => Promise<Blob> }> {
   const bitmap = await createImageBitmap(picture);
   const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
   const canvas = new OffscreenCanvas(Math.max(1, Math.round(bitmap.width * scale)), Math.max(1, Math.round(bitmap.height * scale)));
@@ -37,7 +38,7 @@ async function shrink(picture: Blob): Promise<Blob> {
   context.imageSmoothingQuality = "high";
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 });
+  return { photo: looksLikePhoto(context.getImageData(0, 0, canvas.width, canvas.height)), jpeg: () => canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 }) };
 }
 
 async function askService(key: string, body: Blob): Promise<boolean | null> {
@@ -46,14 +47,19 @@ async function askService(key: string, body: Blob): Promise<boolean | null> {
 }
 
 async function check(imageUrl: string): Promise<Verdict> {
-  const chosen = await settings();
-  const { openrouter, chatgpt, key, ahead } = chosen;
-  if ((!openrouter && !chatgpt && !key) || !ahead) return "unknown";
   const known = await session.verdict(imageUrl);
   if (known) return known;
   const picture = await fetch(imageUrl);
   if (!picture.ok) return "unknown";
-  const small = await shrink(await picture.blob());
+  const { photo, jpeg } = await shrink(await picture.blob());
+  if (photo) {
+    await session.judged(imageUrl, "not-a-chart");
+    return "not-a-chart";
+  }
+  const chosen = await settings();
+  const { openrouter, chatgpt, key, ahead } = chosen;
+  if ((!openrouter && !chatgpt && !key) || !ahead) return "unknown";
+  const small = await jpeg();
   const model = await ownModel(chosen, refreshedToken);
   const chart = model ? await looksLikeChart(model, small) : key ? await askService(key, small) : null;
   if (chart === null) return "unknown";
