@@ -36,6 +36,7 @@ Single purpose — turn infographics in X posts into searchable, sortable lists 
 |---|---|
 | storage | Remember the scroll preference, connection, installation and quota state, up to 50 read results and deletion controls for shared links. |
 | identity | Open the user-requested OpenRouter authorization window and receive its extension-specific callback. |
+| unlimitedStorage | Keep Chrome from evicting the encryption key that protects saved connections and results on the device. Without it, low disk space can disconnect the user's account. |
 | https://x.com/* | The content script places the button on qualifying post images and embeds the packaged reader. |
 | https://pbs.twimg.com/* | Retrieve the source image from X’s media host for processing. |
 | https://unfographic.com/* | Request free reads and create or delete public links. |

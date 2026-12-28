@@ -3,7 +3,7 @@ import { readFile, writeFile, readdir } from "node:fs/promises";
 
 const root = "dist-store/";
 const manifest = JSON.parse(await readFile(root + "manifest.json", "utf8"));
-manifest.permissions = ["storage", "identity", "declarativeNetRequestWithHostAccess"];
+manifest.permissions = ["storage", "identity", "unlimitedStorage", "declarativeNetRequestWithHostAccess"];
 manifest.host_permissions = ["https://unfographic.com/*", "https://pbs.twimg.com/*"];
 manifest.optional_host_permissions = ["http://127.0.0.1/*", "https://auth.openai.com/*", "https://api.openai.com/*"];
 manifest.content_scripts[0].matches = ["https://x.com/*"];

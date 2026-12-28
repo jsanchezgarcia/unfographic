@@ -27,6 +27,7 @@
   "permissions": [
     "storage",
     "identity",
+    "unlimitedStorage",
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
