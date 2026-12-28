@@ -4,7 +4,7 @@ const tile = 16;
 const hardEdge = 45;
 const edgesNeeded = 28;
 const flatNeeded = 60;
-const fewestTextTiles = 0.035;
+const fewestTextTiles = 0.045;
 
 // Small print leaves tiles that mix hard edges with a perfectly even ground. Photos have the edges or the ground, rarely both.
 // Expects an image about 512 pixels on its long side.

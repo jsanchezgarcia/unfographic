@@ -4,7 +4,7 @@ Use only the store build. Hold submission until the updated privacy policy is li
 
 ## Listing
 
-**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (0.8.5 submitted for review on December 23, 2026. 0.9.0 adds ChatGPT. 0.9.1 hides the button on photos. 0.9.2 recovers when the reader fails to open. 0.9.3 targets the main post for keyboard reads.)
+**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (0.8.5 submitted for review on December 23, 2026. 0.9.0 adds ChatGPT. 0.9.1 hides the button on photos. 0.9.2 recovers when the reader fails to open. 0.9.3 targets the main post for keyboard reads. 0.9.4 hides the button on more photos.)
 
 **Title**  Unfographic
 
@@ -73,9 +73,9 @@ pnpm test
 pnpm build
 pnpm build:extension
 pnpm build:store
-(cd dist-store && find . -type f | LC_ALL=C sort | zip -X -q ../Unfographic-0.9.3.zip -@)
-shasum -a 256 Unfographic-0.9.3.zip
-unzip -q Unfographic-0.9.3.zip -d extracted
+(cd dist-store && find . -type f | LC_ALL=C sort | zip -X -q ../Unfographic-0.9.4.zip -@)
+shasum -a 256 Unfographic-0.9.4.zip
+unzip -q Unfographic-0.9.4.zip -d extracted
 node scripts/store-smoke.mjs extracted
 ```
 
