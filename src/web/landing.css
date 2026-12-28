@@ -121,3 +121,6 @@
 .saved p { display: flex; justify-content: space-between; gap: 8px; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 .saved p a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saved + .actions { margin-top: 24px; }
+
+.on-phone { display: none; }
+@media (hover: none) { .on-phone { display: block; } }
