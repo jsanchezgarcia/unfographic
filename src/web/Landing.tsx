@@ -55,8 +55,8 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
       <main>
         <section className="hero">
           <div className="pitch">
-            <h1><span>They want you</span> <span>to squint.</span> <span>Get the list.</span></h1>
-            <p className="lede">A chart with 120 tiny labels keeps you on the post, and that is what gets it boosted. {appName} is a Chrome extension that turns the chart into a list you can search, sort and paste into a spreadsheet.</p>
+            <h1><span>Stop zooming</span> <span>into charts</span> <span>on X.</span></h1>
+            <p className="lede">Turn crowded infographics into searchable lists you can sort, compare and paste into spreadsheets.</p>
             <p className="actions"><Get /></p>
             {storeUrl && <p className="aside on-phone">On your phone? Chrome extensions only install on a computer, so open this page there.</p>}
             <ul className="offer">
