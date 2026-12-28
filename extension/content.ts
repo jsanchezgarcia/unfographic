@@ -1,4 +1,5 @@
 import type { CheckRequest, Shortcut, Verdict } from "./messages";
+import { shortcutTarget, statusId } from "./shortcut";
 import { overlays } from "./overlays";
 
 const appName = "Unfographic";
@@ -90,14 +91,23 @@ function focusedImage(): HTMLImageElement | null {
   return imageUnder(focused) ?? [...focused.querySelectorAll('[data-testid="tweetPhoto"]')].map(imageUnder).find(Boolean) ?? null;
 }
 
-function nearestImage(): HTMLImageElement | null {
-  const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')].filter((image) => bigEnough(image) && mostlyVisible(image));
-  const viewer = images.filter((image) => image.closest('[aria-modal="true"]'));
-  const offCentre = (image: HTMLImageElement) => {
-    const box = image.getBoundingClientRect();
-    return Math.abs((box.top + box.bottom) / 2 - innerHeight / 2);
-  };
-  return (viewer.length ? viewer : images).sort((first, second) => offCentre(first) - offCentre(second))[0] ?? null;
+function shortcutImage(): HTMLImageElement | null {
+  const focused = focusedImage();
+  const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')];
+  const candidates = images
+    .filter(image => bigEnough(image) && (image === hovered || image === focused || mostlyVisible(image)))
+    .filter(image => verdicts.get(largeUrl(image)) !== "not-a-chart")
+    .map(image => {
+      const box = image.getBoundingClientRect();
+      const post = postOf(image);
+      return {
+        image,
+        postId: post ? statusId(new URL(post).pathname) : undefined,
+        inViewer: !!image.closest('[aria-modal="true"]'),
+        distance: Math.abs((box.top + box.bottom) / 2 - innerHeight / 2),
+      };
+    });
+  return shortcutTarget(location.pathname, candidates, hovered, focused);
 }
 
 function theme(): "dark" | "light" {
@@ -187,6 +197,6 @@ button.addEventListener("click", (event) => {
 chrome.runtime.onMessage.addListener((message) => {
   if ((message as Shortcut).shortcut !== "read") return false;
   if (overlay.shown()) overlay.close();
-  else read(hovered ?? [focusedImage(), nearestImage()].find((image) => image && verdicts.get(largeUrl(image)) !== "not-a-chart") ?? null);
+  else read(shortcutImage());
   return false;
 });
