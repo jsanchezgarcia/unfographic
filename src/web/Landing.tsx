@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { appName, exampleId, maker, storeUrl } from "../core/brand";
 import { freeReads } from "../core/free";
 import type { Extraction } from "../core/schema";
@@ -30,8 +30,17 @@ function CopyInstallLink({ main = false }: { main?: boolean }) {
 const AddToChrome = () => <a className="button main big on-desktop" href={storeUrl}>Add to Chrome</a>;
 
 export function Landing({ load }: { load: (id: string) => Promise<Example | null> }) {
-  const [example, setExample] = useState<Example | null>(null);
-  useEffect(() => void load(exampleId).then(setExample), [load]);
+  const [example, setExample] = useState<Example | null>();
+  useEffect(() => {
+    let active = true;
+    void load(exampleId).then(result => { if (active) setExample(result); });
+    return () => { active = false; };
+  }, [load]);
+  // The browser can resolve the initial fragment before React mounts its target.
+  useLayoutEffect(() => {
+    const id = location.hash.slice(1);
+    if (id === "demo" || id === "pricing") document.getElementById(id)?.scrollIntoView();
+  }, []);
   const demo = useRef<HTMLDivElement>(null);
   const [inUse, setInUse] = useState(false);
   useEffect(() => {
@@ -56,6 +65,7 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
             <p className="lede">Turn crowded infographics into searchable lists you can sort, compare and paste into spreadsheets.</p>
             <p className="actions">
               <AddToChrome />
+              <a className="demo-link on-desktop" href="#demo">Try the demo ↓</a>
               <a className="button main big on-phone" href="#demo">Try the demo</a>
               <span className="on-phone"><CopyInstallLink /></span>
             </p>
@@ -70,6 +80,9 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
           <h2>Try it yourself</h2>
           <p className="say">Search for “knife”, copy the rows and paste them into a spreadsheet. This is the same reader the extension opens on X.</p>
           <div className="stage" ref={demo} data-in-use={inUse} onPointerDown={() => setInUse(true)} onFocus={() => setInUse(true)}>
+            {!example && <div className="demo-status" role="status">
+              {example === null ? <>The demo couldn’t load. <button className="morph-back" onClick={() => location.reload()}>Reload page</button></> : "Loading demo…"}
+            </div>}
             {example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)}><ShareButtons extraction={example.extraction} /></Reader>}
           </div>
           <div className="next">

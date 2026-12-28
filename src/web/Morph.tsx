@@ -66,8 +66,9 @@ function layout(extraction: Extraction, image: Box & { picture: HTMLImageElement
   return { picture, small, sections: named.map((section, index) => ({ ...section, colour: sampled[index % sampled.length] ?? colours[0]! })), key, heads, rows, rowHeight, more: left > 0 ? { ...slot(shown.length), left } : null, size: Math.min(14, Math.round(rowHeight * 0.62 * 10) / 10) };
 }
 
-export function Morph({ example }: { example: { extraction: Extraction; imageUrl: string } | null }) {
+export function Morph({ example }: { example: { extraction: Extraction; imageUrl: string } | null | undefined }) {
   const stage = useRef<HTMLDivElement>(null);
+  const [imageFailed, setImageFailed] = useState(false);
   const [listed, setListed] = useState(false);
   const [touched, setTouched] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -109,9 +110,13 @@ export function Morph({ example }: { example: { extraction: Extraction; imageUrl
   return (
     <figure className="morph" data-listed={listed} data-small={Boolean(listed && placed?.small)}>
       <div className="morph-stage" ref={stage}>
-        {example && <img
+        {!frame && <div className="demo-status" role="status">
+          {example === null || imageFailed ? "Chart preview unavailable" : "Loading chart…"}
+        </div>}
+        {example && !imageFailed && <img
           src={example.imageUrl}
           alt={`${example.extraction.title}, a chart with ${count} labelled items`}
+          onError={() => setImageFailed(true)}
           onLoad={(event) => setImage({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight, picture: event.currentTarget })}
           style={frame ? { left: frame.x, top: frame.y, width: frame.width, height: frame.height } : { opacity: 0 }}
         />}
@@ -151,7 +156,7 @@ export function Morph({ example }: { example: { extraction: Extraction; imageUrl
           </>
         )}
       </div>
-      <figcaption>
+      <figcaption style={frame ? undefined : { visibility: "hidden" }}>
         <span>{!listed ? `${count} labels in small print. We drew this one ourselves.` : only ? `${only.size} of ${count} items${placed?.small && only.size > 0 ? ", marked on the chart" : ""}.` : `The same ${count} items, as rows.`}</span>
         <button className="morph-back" onClick={toggle}>{listed ? "Show the chart again" : "Make it a list"}</button>
       </figcaption>
