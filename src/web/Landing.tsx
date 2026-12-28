@@ -1,36 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { appName, exampleId, maker, storeUrl } from "../core/brand";
 import { freeReads } from "../core/free";
-import { linkDays } from "../core/links";
 import type { Extraction } from "../core/schema";
-import { tableRows } from "../core/table";
 import { Mark } from "../reader/Mark";
 import { Reader } from "../reader/Reader";
+import { ShareButtons } from "../reader/ShareButtons";
 import { Morph } from "./Morph";
 import "./landing.css";
 
 type Example = { extraction: Extraction; imageUrl: string };
 
 const source = "https://github.com/jsanchezgarcia/unfographic";
-const follow = "https://x.com/intent/follow?screen_name=" + maker;
 
-function Sheet({ extraction }: { extraction: Extraction }) {
-  const [names, ...rows] = tableRows(extraction);
+function CopyInstallLink({ main = false }: { main?: boolean }) {
+  const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = setTimeout(() => setState("ready"), 2500);
+    return () => clearTimeout(timer);
+  }, [state]);
+  if (state === "failed") return <a className="button big" href={storeUrl}>Open the Chrome Web Store</a>;
   return (
-    <figure className="sheet">
-      <table>
-        <thead><tr><th />{names!.map((_, index) => <th key={index}>{String.fromCharCode(65 + index)}</th>)}</tr></thead>
-        <tbody>
-          {[names!, ...rows.slice(0, 8)].map((row, index) => <tr key={index}><th>{index + 1}</th>{row.map((cell, at) => <td key={at}>{cell}</td>)}</tr>)}
-        </tbody>
-      </table>
-      <figcaption>What “Copy as table” pastes into a spreadsheet: {rows.length} rows, {names!.length} columns.</figcaption>
-    </figure>
+    <button className={"button big" + (main ? " main" : "")} onClick={() => navigator.clipboard.writeText(storeUrl).then(() => setState("copied"), () => setState("failed"))}>
+      <span aria-live="polite">{state === "copied" ? "Link copied" : "Copy desktop install link"}</span>
+    </button>
   );
 }
 
-const Get = () =>
-  storeUrl ? <a className="button main big" href={storeUrl}>Add to Chrome</a> : <a className="button main big" href={follow} target="_blank" rel="noreferrer">Follow @{maker} for the launch</a>;
+const AddToChrome = () => <a className="button main big on-desktop" href={storeUrl}>Add to Chrome</a>;
 
 export function Landing({ load }: { load: (id: string) => Promise<Example | null> }) {
   const [example, setExample] = useState<Example | null>(null);
@@ -57,79 +54,63 @@ export function Landing({ load }: { load: (id: string) => Promise<Example | null
           <div className="pitch">
             <h1><span>Stop zooming</span> <span>into charts</span> <span>on X.</span></h1>
             <p className="lede">Turn crowded infographics into searchable lists you can sort, compare and paste into spreadsheets.</p>
-            <p className="actions"><Get /></p>
-            {storeUrl && <p className="aside on-phone">On your phone? Chrome extensions only install on a computer, so open this page there.</p>}
-            <ul className="offer">
-              <li><strong>{freeReads} charts free.</strong> No account and no card.</li>
-              <li><strong>Then your ChatGPT plan.</strong> Plus or Pro, with nothing extra to pay.</li>
-              <li><strong>Or OpenRouter.</strong> Usually under a cent a chart, paid to them.</li>
-            </ul>
-            <p className="aside">Open source. {appName} makes no money from any of this.{!storeUrl && " Coming to the Chrome Web Store."}</p>
+            <p className="actions">
+              <AddToChrome />
+              <a className="button main big on-phone" href="#demo">Try the demo</a>
+              <span className="on-phone"><CopyInstallLink /></span>
+            </p>
+            <p className="free on-desktop">Try it free. No account or credit card needed.</p>
+            <p className="aside on-phone">Available for desktop Chrome. No account needed.</p>
+            <p className="aside"><a href={source}>Open source</a> · <a href="#pricing">How pricing works ↓</a></p>
           </div>
           <Morph example={example} />
         </section>
 
-        <section className="band">
-          <h2>Why charts on X look like this</h2>
-          <div className="gripe">
-            <p>A post gets shown to more people when the people who see it stay on it. A chart with 120 labels in small print keeps you there. You open the image, zoom in, lose your place and start again, and every second of that counts as interest.</p>
-            <p>So the charts keep getting more crowded. That works for whoever posted it and wastes your time.</p>
-            <p>{appName} gives you the same items as a list, so you can find the one you wanted and scroll on.</p>
+        <section className="band wide" id="demo">
+          <h2>Try it yourself</h2>
+          <p className="say">Search for “knife”, copy the rows and paste them into a spreadsheet. This is the same reader the extension opens on X.</p>
+          <div className="stage" ref={demo} data-in-use={inUse} onPointerDown={() => setInUse(true)} onFocus={() => setInUse(true)}>
+            {example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)}><ShareButtons extraction={example.extraction} /></Reader>}
           </div>
-        </section>
-
-        <section className="band wide">
-          <h2>Try it on this chart</h2>
-          <p className="say">This is the reader the extension opens, with the chart above already read. Search for “knife”, change the sort, or press Compare and pick two rows.</p>
-          <div className="stage" ref={demo} data-in-use={inUse} onPointerDown={() => setInUse(true)} onFocus={() => setInUse(true)}>{example && <Reader {...example} home="/" onHome={() => scrollTo(0, 0)} />}</div>
-        </section>
-
-        <section className="band">
-          <h2>What a list lets you do</h2>
-          <div className="split">
-            <dl className="rows">
-              <div><dt>Search</dt><dd>Type a word and only the matching rows stay. Each match is marked on the chart.</dd></div>
-              <div><dt>Sort</dt><dd>Order the rows by section, or by where each item sits on an axis.</dd></div>
-              <div><dt>Filter</dt><dd>Show one section or one colour from the legend.</dd></div>
-              <div><dt>Compare</dt><dd>Pick two items and see them side by side.</dd></div>
-              <div><dt>Copy</dt><dd>Copy the rows as a table and paste them into Sheets or Excel.</dd></div>
-              <div><dt>Share</dt><dd>Make a link to the list for someone without the extension. It expires after {linkDays} days.</dd></div>
-            </dl>
-            {example && <Sheet extraction={example.extraction} />}
+          <div className="next">
+            <p>Now do it with the charts in your feed.</p>
+            <AddToChrome />
+            <span className="on-phone"><CopyInstallLink main /></span>
           </div>
         </section>
 
         <section className="band">
-          <h2>How it works on X</h2>
+          <h2>How it works</h2>
           <ol className="rows steps">
-            <li><p><strong>Hover over a chart you would have to zoom into.</strong> A yellow {appName} button appears on the image. On a keyboard, press Alt+Shift+U.</p></li>
-            <li><p><strong>Click it.</strong> The list opens over the post and fills in as the chart is read.</p></li>
-            <li><p><strong>Close it.</strong> You are back in your feed where you left off.</p></li>
+            <li><p><strong>Hover over a chart on X.</strong> A yellow {appName} button appears on it.</p></li>
+            <li><p><strong>Click the button.</strong> The list opens over the post and fills in as the chart is read.</p></li>
+            <li><p><strong>Search, sort, compare or copy.</strong> Close the list and you’re back where you left off.</p></li>
           </ol>
         </section>
 
         <section className="band">
-          <h2>What it costs</h2>
-          <dl className="rows">
-            <div><dt>First {freeReads}</dt><dd>Free. Install the extension and click on a chart. You don’t need an account or a card.</dd></div>
-            <div><dt>ChatGPT</dt><dd>After that, sign in with ChatGPT Plus or Pro. Reads count toward the limits of your plan, and there is nothing more to pay.</dd></div>
-            <div><dt>OpenRouter</dt><dd>Or pay per chart with <a href="https://openrouter.ai">OpenRouter</a>, a prepaid account for AI models. Most charts cost less than a cent, and you set a spending cap when you connect. It is faster than ChatGPT.</dd></div>
-            <div><dt>To us</dt><dd>Nothing. {appName} is an open-source project. It has no subscription and takes no cut of what you pay OpenAI or OpenRouter.</dd></div>
-          </dl>
-        </section>
-
-        <section className="band">
-          <h2>The fine print</h2>
-          <div className="print">
-            <div><h3>Where your images go</h3><p>Nothing is sent until you click, unless you switch on reading ahead. A free read goes through our server to OpenRouter and its AI provider, and we keep neither the image nor the result. With your own account, images go straight from your browser to OpenAI or OpenRouter. <a href="/privacy">Privacy policy</a></p></div>
-            <div><h3>How far to trust it</h3><p>An AI model reads the chart, and it can miss a label or put a marker in the wrong place. Values it read off an axis start with ~. Check anything important against the image, which stays next to the list.</p></div>
-            <div><h3>Open source</h3><p>The extension, the server and this page are MIT licensed. <a href={source}>Read the code on GitHub</a> or run it yourself.</p></div>
+          <h2>Questions</h2>
+          <div className="faq">
+            <details id="pricing" open>
+              <summary>How does pricing work?</summary>
+              <p><strong>Up to {freeReads} charts are free,</strong> with no account or card. Everyone shares one limited pool of free reads, so they can run out sooner.</p>
+              <p><strong>After that, use your ChatGPT plan.</strong> Sign in with Plus or Pro. Reads count toward your plan’s limits, and there is nothing more to pay.</p>
+              <p><strong>Or pay per chart with <a href="https://openrouter.ai">OpenRouter</a>,</strong> a prepaid account for AI models. Most charts cost less than a cent, and you set a spending cap when you connect.</p>
+              <p>{appName} has no subscription and takes no cut.</p>
+            </details>
+            <details>
+              <summary>Where do my images go?</summary>
+              <p>Nothing is sent until you click, unless you switch on reading ahead. A free read goes through our server to OpenRouter and its AI provider, and we keep neither the image nor the result. With your own account, images go straight from your browser to OpenAI or OpenRouter. <a href="/privacy">Privacy policy</a></p>
+            </details>
+            <details>
+              <summary>How accurate is it?</summary>
+              <p>An AI model reads the chart, and it can miss a label or put a marker in the wrong place. Values it read off an axis start with ~. Check anything important against the image, which stays next to the list.</p>
+            </details>
+            <details>
+              <summary>Is it open source?</summary>
+              <p>Yes. The extension, the server and this page are MIT licensed. <a href={source}>Read the code on GitHub</a> or run it yourself.</p>
+            </details>
           </div>
-        </section>
-
-        <section className="band last">
-          <h2>{storeUrl ? "Get it" : "Coming soon to the Chrome Web Store"}</h2>
-          <p className="actions"><Get /></p>
         </section>
       </main>
 
