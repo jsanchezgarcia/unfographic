@@ -18,7 +18,7 @@
   <body>
     <main>
       <h1>Unfographic privacy policy</h1>
-      <p class="date">Last updated December 23, 2026</p>
+      <p class="date">Last updated December 25, 2026</p>
       <p>Unfographic is a Chrome extension that turns charts on X into lists. To do that, it sends images to an AI service.</p>
 
       <h2>Which images are sent</h2>
@@ -27,6 +27,7 @@
         <li><strong>If "Read charts as I scroll" is on,</strong> large images on X go to the connected service before you click. This can include photos and screenshots. In the Chrome Web Store build, automatic checks start off. If you previously enabled them for OpenRouter, reconnecting asks whether to resume. Connecting ChatGPT always starts with them off. In the separate developer build the default is on for OpenRouter and off for ChatGPT. The extension remembers your choice for each service.</li>
         <li><strong>If that setting is off,</strong> an image is sent only when you click.</li>
       </ul>
+      <p>From version 0.9.1, the extension also looks at large images in posts inside your browser, to leave the button off ordinary photos. It loads a small copy of each image from X to do this. That check sends the image nowhere.</p>
       <p>The store build runs on x.com and offers free reads, OpenRouter and, from version 0.9.0, ChatGPT. The developer build also runs on twitter.com and includes server owner options. It doesn't send the text of posts, your messages or a list of pages you visit.</p>
 
       <h2>Where they go</h2>
