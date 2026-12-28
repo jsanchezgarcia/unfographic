@@ -63,7 +63,12 @@ try {
   console.log("Chrome", context.browser().version());
   assert(await options.locator("#plan-button").isVisible());
   assert.deepEqual((await options.evaluate(() => chrome.permissions.getAll())).origins.filter(origin => /openai|127/.test(origin)), []);
+  let blocked = 0;
+  await context.route("**/assets/reader-*.js", route => blocked++ ? route.continue() : route.abort());
   const failed = await openChart();
+  await failed.getByText("The reader didn’t open").waitFor({timeout: 15000});
+  assert.deepEqual(calls, []);
+  await failed.getByRole("button", {name:"Try again"}).click();
   await failed.frameLocator("iframe").getByText("Try again", {exact:true}).waitFor();
   assert.deepEqual(calls, ["/api/free"]);
   await failed.frameLocator("iframe").getByText("Try again", {exact:true}).click();
@@ -108,7 +113,7 @@ try {
   await cached.frameLocator("iframe").getByText("Sample row").waitFor();
   assert.equal(calls.filter(path => path === "/api/free").length, 3);
   assert(calls.every(path => ["/api/free","/api/v1/auth/keys","/api/v1/key"].includes(path)));
-  console.log("PASS encrypted cache across restart, click-only defaults, rate limit, hidden overlay, no extra calls", calls);
+  console.log("PASS reader recovery, encrypted cache across restart, click-only defaults, rate limit, hidden overlay, no extra calls", calls);
 } finally {
   await context?.close();
   await rm(profile, {recursive:true, force:true});

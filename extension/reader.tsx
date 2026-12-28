@@ -191,4 +191,4 @@ function App() {
   return <div className="full"><Reader extraction={extraction} imageUrl={imageUrl} home={service} reading={reading} finishing={finishing}>{tools}</Reader></div>;
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!, { onUncaughtError: (error) => { console.error(error); tell("skim-broken"); } }).render(<StrictMode><App /></StrictMode>);

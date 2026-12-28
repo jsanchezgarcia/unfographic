@@ -80,7 +80,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   }
   const { permit, clicked } = message as Permit;
   if (permit?.startsWith("https://pbs.twimg.com/media/")) {
-    void session.permitFor(permit, clicked ? "click" : "ahead").then(() => reply(true));
+    void session.permitFor(permit, clicked ? "click" : "ahead").then(() => reply(true), () => reply(false));
     return true;
   }
   const asked = message as CheckRequest;
