@@ -4,6 +4,7 @@ import { storeBuild } from "./store";
 import { looksLikeChart, ownModel, settings } from "./account";
 import { refreshedToken } from "./chatgpt";
 import { looksLikePhoto } from "./photo-check";
+import { chartModel, looksUnlikeChart, modelEdge, type ChartModel } from "./chart-model";
 import type { CheckRequest, Permit, Shortcut, Verdict } from "./messages";
 
 const longEdge = 512;
@@ -28,6 +29,22 @@ async function save({ image, post }: CheckRequest): Promise<void> {
 
 const pending = new Map<string, Promise<Verdict>>();
 
+let loading: Promise<ChartModel> | undefined;
+
+function loadedModel(): Promise<ChartModel> {
+  loading ??= fetch(chrome.runtime.getURL("chart-model.bin")).then((file) => file.arrayBuffer()).then(chartModel);
+  loading.catch(() => { loading = undefined; });
+  return loading;
+}
+
+async function unlikeChart(picture: OffscreenCanvas): Promise<boolean> {
+  const canvas = new OffscreenCanvas(modelEdge, modelEdge);
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(picture, 0, 0, modelEdge, modelEdge);
+  return looksUnlikeChart(await loadedModel(), context.getImageData(0, 0, modelEdge, modelEdge));
+}
+
 async function shrink(picture: Blob): Promise<{ photo: boolean; jpeg: () => Promise<Blob> }> {
   const bitmap = await createImageBitmap(picture);
   const scale = Math.min(1, longEdge / Math.max(bitmap.width, bitmap.height));
@@ -38,7 +55,8 @@ async function shrink(picture: Blob): Promise<{ photo: boolean; jpeg: () => Prom
   context.imageSmoothingQuality = "high";
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return { photo: looksLikePhoto(context.getImageData(0, 0, canvas.width, canvas.height)), jpeg: () => canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 }) };
+  const photo = looksLikePhoto(context.getImageData(0, 0, canvas.width, canvas.height)) || (await unlikeChart(canvas).catch(() => false));
+  return { photo, jpeg: () => canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 }) };
 }
 
 async function askService(key: string, body: Blob): Promise<boolean | null> {

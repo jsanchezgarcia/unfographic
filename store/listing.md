@@ -4,7 +4,7 @@ Use only the store build. Hold submission until the updated privacy policy is li
 
 ## Listing
 
-**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (0.8.5 submitted for review on December 23, 2026. 0.9.0 adds ChatGPT. 0.9.1 hides the button on photos. 0.9.2 recovers when the reader fails to open. 0.9.3 targets the main post for keyboard reads. 0.9.4 hides the button on more photos.)
+**Item ID**  lnachgkpkkehpnmkafkpkdfpmdmjgifb (0.8.5 submitted for review on December 23, 2026. 0.9.0 adds ChatGPT. 0.9.1 hides the button on photos. 0.9.2 recovers when the reader fails to open. 0.9.3 targets the main post for keyboard reads. 0.9.4 hides the button on more photos. 0.9.5 adds a small image model that runs in the browser and hides the button on images unlike charts.)
 
 **Title**  Unfographic
 
