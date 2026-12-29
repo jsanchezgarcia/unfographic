@@ -1,0 +1,12 @@
+chart-model.bin contains weights from MobileNet v1 (0.50, 224), published by Google
+in TensorFlow.js models and licensed under the Apache License, Version 2.0:
+https://github.com/tensorflow/tfjs-models/tree/master/mobilenet
+
+Changes: batch normalization was folded into the convolutions, the weights were
+rounded to 8 bits, and the ImageNet classifier was replaced with a single output
+trained for Unfographic to separate charts from other images.
+
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+Unless required by applicable law or agreed to in writing, the weights are
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+either express or implied.

@@ -96,7 +96,7 @@ function shortcutImage(): HTMLImageElement | null {
   const images = [...document.querySelectorAll<HTMLImageElement>('img[src^="https://pbs.twimg.com/media/"]')];
   const candidates = images
     .filter(image => bigEnough(image) && (image === hovered || image === focused || mostlyVisible(image)))
-    .filter(image => verdicts.get(largeUrl(image)) !== "not-a-chart")
+    .filter(image => image === hovered || image === focused || verdicts.get(largeUrl(image)) !== "not-a-chart")
     .map(image => {
       const box = image.getBoundingClientRect();
       const post = postOf(image);
